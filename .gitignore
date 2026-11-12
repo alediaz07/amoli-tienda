@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Sesión de fotos original (archivos pesados, no van al repo)
+/Sesión de fotos*/

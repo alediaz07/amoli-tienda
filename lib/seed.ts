@@ -1,7 +1,7 @@
 import type { Category, Product, Settings, SiteImages, Size, Variant } from "./types";
 
 /** Colores de la colección (paleta del BrandKit + rosa de campaña). */
-export const SEED_VERSION = 6;
+export const SEED_VERSION = 7;
 
 export const COLORS = {
   Berry: "#4A0F22",
@@ -10,6 +10,11 @@ export const COLORS = {
   Negro: "#141012",
   Rosa: "#E7B6C6",
   Beige: "#A48472",
+  Rojo: "#A3162A",
+  Ciruela: "#4A3044",
+  Vino: "#5E1730",
+  Amarillo: "#F1E08A",
+  Petróleo: "#1F4C5C",
 } as const;
 type ColorName = keyof typeof COLORS;
 
@@ -54,39 +59,42 @@ interface Raw {
   compareAt?: number;
   colors: ColorName[];
   images: string[];
+  colorImages?: Record<string, string[]>;
   rail?: Product["rail"];
   model?: Product["model"];
   featured?: boolean;
   isNew?: boolean;
 }
 
+const ph = (prod: string, col: string, n: number) => `/catalog/${prod}-${col}-${n}.webp`;
+const shots = (prod: string, col: string, n: number) => Array.from({ length: n }, (_, i) => ph(prod, col, i + 1));
+
 const RAW: Raw[] = [
   {
     n: 1,
-    name: "Set Élan",
+    name: "Set Ivy",
     category: "sets",
-    tagline: "Top + legging capri en Berry",
+    tagline: "Top halter + biker short de tiro alto",
     description:
-      "Nuestro set insignia: top de soporte medio con tirantes que se cruzan y legging capri de tiro alto. Se ve elegante en clase de pilates y también en el café de después.",
-    price: 36500,
-    compareAt: 42000,
-    colors: ["Berry", "Grape", "Negro"],
-    images: ["/brand/set-borgona.jpg", "/brand/tela-logo.jpg"],
-    rail: { byColor: { Berry: { front: "/brand/rail/set-elan-berry-front.png" } } },
-    model: { front: "/brand/models/set-elan.webp" },
+      "Top halter de soporte medio con espalda de tiras y biker short de tiro alto que no se sube. Un set que se ve increíble en el gym y en el café de después.",
+    price: 32500,
+    colors: ["Rojo", "Ciruela", "Amarillo", "Rosa"],
+    images: shots("ivy", "rojo", 5),
+    colorImages: { Rojo: shots("ivy", "rojo", 5), Ciruela: shots("ivy", "ciruela", 5), Amarillo: shots("ivy", "amarillo", 5), Rosa: shots("ivy", "rosa", 4) },
     featured: true,
+    isNew: true,
   },
   {
     n: 2,
-    name: "Set Rosé",
-    category: "sets",
-    tagline: "Top de espalda cruzada + legging tiro alto",
+    name: "Enterizo Flare",
+    category: "enterizos",
+    tagline: "Enterizo con pierna flare y espalda cruzada",
     description:
-      "Rosa suave, espalda al descubierto y un legging que define sin apretar. El set favorito para mañanas de yoga y tardes de brunch.",
-    price: 36500,
-    colors: ["Rosa", "Blanco", "Beige"],
-    images: ["/brand/top-rosa.jpg", "/brand/estrella-cuero.jpg"],
-    model: { front: "/brand/models/set-rose.webp" },
+      "Una sola pieza que estiliza de pies a cabeza: top de tirantes con espalda cruzada y pierna flare que alarga. Cero esfuerzo, máximo estilo.",
+    price: 38500,
+    colors: ["Rojo", "Ciruela", "Petróleo", "Negro"],
+    images: shots("flare", "rojo", 5),
+    colorImages: { Rojo: shots("flare", "rojo", 5), Ciruela: shots("flare", "ciruela", 5), Petróleo: shots("flare", "petroleo", 4), Negro: shots("flare", "negro", 1) },
     featured: true,
     isNew: true,
   },
@@ -94,174 +102,25 @@ const RAW: Raw[] = [
     n: 3,
     name: "Enterizo Aura",
     category: "enterizos",
-    tagline: "Enterizo corto manga larga, espalda abierta",
+    tagline: "Enterizo corto manga larga con estrella",
     description:
-      "Una sola pieza, cero esfuerzo. Manga larga con agujero para el pulgar, short integrado y espalda abierta con el detalle de estrella en oro rosa.",
+      "Una sola pieza, cero esfuerzo. Manga larga con agujero para el pulgar, short integrado y la estrella AMOLÍ en el pecho. Suave, cómodo y con efecto segunda piel.",
     price: 29500,
-    colors: ["Berry", "Blanco", "Grape", "Negro"],
-    images: ["/brand/enterizo.jpg", "/brand/tela-logo.jpg"],
-    model: { front: "/brand/models/enterizo-front.webp", back: "/brand/models/enterizo-back.webp" },
-    rail: {
-      byColor: Object.fromEntries(
-        ["Berry", "Grape", "Negro", "Blanco"].map((c) => [
-          c,
-          { front: `/brand/rail/enterizo-${c.toLowerCase()}-front.png`, back: `/brand/rail/enterizo-${c.toLowerCase()}-back.png` },
-        ]),
-      ),
-    },
+    colors: ["Blanco", "Ciruela", "Vino", "Negro"],
+    images: shots("aura", "blanco", 5),
+    colorImages: { Blanco: shots("aura", "blanco", 5), Ciruela: shots("aura", "ciruela", 1) },
     featured: true,
-    isNew: true,
   },
   {
     n: 4,
-    name: "Legging Luna",
-    category: "leggings",
-    tagline: "Tiro alto, efecto segunda piel",
-    description:
-      "Nuestro legging esencial. Cintura alta que sostiene, tela que no se transparenta al agacharte y ajuste cómodo para todo tipo de cuerpo.",
-    price: 23500,
-    colors: ["Berry", "Negro", "Grape", "Beige"],
-    images: ["ph:#4A0F22", "/brand/estrella-cuero.jpg"],
-    featured: true,
-  },
-  {
-    n: 5,
-    name: "Legging Sol",
-    category: "leggings",
-    tagline: "Cintura ancha con contorno",
-    description:
-      "Con cintura ancha que estiliza y costura trasera que realza. Ideal para entrenamientos de impacto medio y para el día a día.",
-    price: 25500,
-    colors: ["Negro", "Rosa", "Blanco"],
-    images: ["ph:#141012"],
-  },
-  {
-    n: 6,
-    name: "Capri Marea",
-    category: "leggings",
-    tagline: "Largo capri, súper cómodo",
-    description:
-      "Largo a media pantorrilla, perfecto para el clima costarricense. Cintura sin costuras que no se enrolla.",
-    price: 21500,
-    colors: ["Berry", "Negro", "Beige"],
-    images: ["ph:#6B3F5E"],
-  },
-  {
-    n: 7,
-    name: "Top Estela",
-    category: "tops",
-    tagline: "Bra de soporte medio",
-    description:
-      "Copas removibles, banda ancha y tirantes anchos para máxima comodidad. Lleva bordada nuestra estrella de oro rosa.",
-    price: 17500,
-    colors: ["Berry", "Rosa", "Blanco", "Negro"],
-    images: ["/brand/tela-logo.jpg", "ph:#E7B6C6"],
-    featured: true,
-  },
-  {
-    n: 8,
-    name: "Top Brisa",
-    category: "tops",
-    tagline: "Top con espalda cruzada",
-    description:
-      "Tirantes finos que se cruzan en la espalda, banda elástica y ajuste que abraza. Se ve tan bien solo como debajo de una chaqueta.",
-    price: 18500,
-    colors: ["Rosa", "Grape", "Negro"],
-    images: ["/brand/top-rosa.jpg"],
-    isNew: true,
-  },
-  {
-    n: 9,
-    name: "Short Viento",
-    category: "shorts",
-    tagline: "Biker short de tiro alto",
-    description:
-      "Nuestra entrada perfecta a AMOLÍ. Biker short de tiro alto que no se sube, con bolsillo lateral oculto para tu llave o tarjeta.",
-    price: 18000,
-    colors: ["Berry", "Negro", "Beige", "Rosa"],
-    images: ["ph:#A48472"],
-  },
-  {
-    n: 11,
-    name: "Mangas Halo",
+    name: "Bolero Halo",
     category: "accesorios",
-    tagline: "Mangas largas de compresión para combinar",
+    tagline: "Bolero de manga larga con cuello alto",
     description:
-      "Mangas largas sin costuras que se combinan con cualquier top. Protegen del sol, abrigan en el estudio y completan tu outfit.",
-    price: 9500,
-    colors: ["Berry", "Negro", "Blanco", "Rosa"],
-    images: ["ph:#4A0F22"],
-  },
-  {
-    n: 12,
-    name: "Biker Duna",
-    category: "shorts",
-    tagline: "Biker largo hasta media pierna",
-    description: "Un biker más largo que cubre y estiliza. Cintura alta que sostiene y tela que no se transparenta.",
-    price: 19500,
-    colors: ["Berry", "Negro", "Beige", "Blanco"],
-    images: ["ph:#A48472"],
-  },
-  {
-    n: 13,
-    name: "Top Sol",
-    category: "tops",
-    tagline: "Top largo con cobertura hasta la cintura",
-    description: "Más cobertura que un bra, con el mismo soporte medio. Ideal para clases de pilates y para usar solo.",
-    price: 19500,
-    colors: ["Berry", "Blanco", "Negro", "Beige"],
-    images: ["ph:#4A0F22"],
-  },
-  {
-    n: 14,
-    name: "Mangas Luz",
-    category: "accesorios",
-    tagline: "Mangas cortas de compresión",
-    description: "Mangas cortas sin costuras para combinar con cualquier top. Ligeras y suaves.",
-    price: 7500,
-    colors: ["Berry", "Negro", "Blanco", "Rosa"],
-    images: ["ph:#141012"],
-  },
-  {
-    n: 15,
-    name: "Gorra Amolí",
-    category: "accesorios",
-    tagline: "Gorra clásica con estrella en oro rosa",
-    description: "Gorra de seis paneles, ligera y ajustable, con la estrella AMOLÍ bordada al frente.",
-    price: 12500,
-    colors: ["Berry", "Negro", "Blanco", "Beige"],
-    images: ["ph:#4A0F22"],
-  },
-  {
-    n: 16,
-    name: "Visera Sol",
-    category: "accesorios",
-    tagline: "Visera deportiva abierta",
-    description: "Visera abierta que protege del sol y deja respirar. Perfecta para correr y para el día a día.",
-    price: 9500,
-    colors: ["Rosa", "Negro", "Blanco", "Berry"],
-    images: ["ph:#E7B6C6"],
-  },
-  {
-    n: 17,
-    name: "Bucket Brisa",
-    category: "accesorios",
-    tagline: "Sombrero bucket de ala corta",
-    description: "Sombrero tipo bucket liviano, plegable y con ala corta. Un toque de estilo para la playa y la ciudad.",
-    price: 13500,
-    colors: ["Beige", "Negro", "Berry", "Blanco"],
-    images: ["ph:#A48472"],
-  },
-  {
-    n: 10,
-    name: "Short Alba",
-    category: "shorts",
-    tagline: "Short ligero para correr",
-    description:
-      "Ligero, con forro interior y elástico suave. Para caminatas al amanecer, running y días de calor.",
-    price: 19500,
-    colors: ["Negro", "Grape"],
-    images: ["ph:#141012"],
+      "Bolero de manga larga y cuello alto que se combina con cualquier top o enterizo. Abriga en el estudio y completa tu outfit.",
+    price: 14500,
+    colors: ["Amarillo"],
+    images: shots("bolero", "amarillo", 5),
   },
 ];
 
@@ -283,6 +142,7 @@ export function buildSeedProducts(): Product[] {
     price: r.price,
     compareAt: r.compareAt,
     images: r.images,
+    colorImages: r.colorImages,
     rail: r.rail,
     model: r.model,
     featured: !!r.featured,
@@ -295,9 +155,9 @@ export function buildSeedProducts(): Product[] {
 }
 
 export const DEFAULT_SITE_IMAGES: SiteImages = {
-  hero: "/brand/set-borgona.jpg",
-  heroFocusX: 62,
-  heroFocusY: 18,
+  hero: "/catalog/portada.webp",
+  heroFocusX: 65,
+  heroFocusY: 40,
   heroTint: true,
   manifesto: "/brand/bolsa.jpg",
 };

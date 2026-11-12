@@ -45,6 +45,7 @@ export default function ProductPage() {
   }, [product, activeColor]);
 
   const variant = sizes.find((v) => v.size === size) ?? null;
+  const gallery = (activeColor && product?.colorImages?.[activeColor]) || product?.images || [];
 
   useEffect(() => {
     // Si al cambiar de color la talla ya no existe/está agotada, la limpiamos.
@@ -113,7 +114,7 @@ export default function ProductPage() {
         {/* GALERÍA */}
         <div className="md:flex md:gap-4">
           <div className="hidden shrink-0 flex-col gap-3 md:flex" aria-label="Miniaturas">
-            {product.images.map((src, i) => (
+            {gallery.map((src, i) => (
               <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "smooth" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative h-24 w-20 overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
                 <ProductImage src={src} alt="" sizes="80px" />
               </button>
@@ -121,15 +122,15 @@ export default function ProductPage() {
           </div>
           <div className="relative min-w-0 flex-1">
             <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
-              {product.images.map((src, i) => (
+              {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
                   <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(max-width:768px) 100vw, 55vw" priority={i === 0} />
                 </div>
               ))}
             </div>
-            {product.images.length > 1 && (
+            {gallery.length > 1 && (
               <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5 md:hidden">
-                {product.images.map((_, i) => (
+                {gallery.map((_, i) => (
                   <span key={i} className={`h-1.5 rounded-full transition-all ${imgIdx === i ? "w-6 bg-bordo" : "w-1.5 bg-bordo/35"}`} />
                 ))}
               </div>
@@ -153,7 +154,7 @@ export default function ProductPage() {
             <p className="label">Color: <span className="font-medium normal-case tracking-normal text-beige">{activeColor}</span></p>
             <div className="flex flex-wrap gap-3">
               {colors.map(([name, hex]) => (
-                <button key={name} onClick={() => setColor(name)} aria-label={name} aria-pressed={activeColor === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
+                <button key={name} onClick={() => { setColor(name); setImgIdx(0); galleryRef.current?.scrollTo({ left: 0 }); }} aria-label={name} aria-pressed={activeColor === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
                   <span className="block h-full w-full rounded-full ring-1 ring-linea" style={{ background: hex }} />
                 </button>
               ))}

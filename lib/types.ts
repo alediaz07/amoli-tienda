@@ -34,6 +34,8 @@ export interface Product {
   compareAt?: number;
   /** URLs, data-URLs o "ph:#hex" (placeholder de color) */
   images: string[];
+  /** Fotos por color (nombre del color → fotos). Si falta el color, se usa `images`. */
+  colorImages?: Record<string, string[]>;
   /** Fotos de la prenda sola (idealmente PNG con fondo transparente) para el perchero virtual. */
   /** Foto de modelo recortada (PNG/WebP sin fondo) para el showcase del inicio. */
   model?: { front?: string; back?: string };
