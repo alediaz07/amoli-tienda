@@ -1,0 +1,271 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { availability, ProductCard } from "@/components/ProductCard";
+import { ProductImage } from "@/components/ProductImage";
+import { SizeGuideModal } from "@/components/SizeGuide";
+import { IconRuler, IconSwap, IconTruck, IconWhatsApp } from "@/components/ui";
+import { colones } from "@/lib/format";
+import { useCart } from "@/lib/state/cart";
+import { useData } from "@/lib/state/data";
+import { ALL_SIZES, CATEGORIES, type Size } from "@/lib/types";
+import { whatsappUrl } from "@/lib/whatsapp";
+
+export default function ProductPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { products, settings, loading, repo } = useData();
+  const { add, lines } = useCart();
+  const product = products.find((p) => p.slug === slug);
+
+  const [color, setColor] = useState<string | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
+  const [showError, setShowError] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const [imgIdx, setImgIdx] = useState(0);
+  const sizeRef = useRef<HTMLDivElement>(null);
+  const galleryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (product) void repo.track("view_product", product.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
+
+  const colors = useMemo(
+    () => (product ? Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()) : []),
+    [product],
+  );
+  const activeColor = color ?? colors[0]?.[0] ?? null;
+
+  const sizes = useMemo(() => {
+    if (!product || !activeColor) return [];
+    const inColor = product.variants.filter((v) => v.color === activeColor);
+    return ALL_SIZES.map((s) => inColor.find((v) => v.size === s)).filter(Boolean) as typeof inColor;
+  }, [product, activeColor]);
+
+  const variant = sizes.find((v) => v.size === size) ?? null;
+
+  useEffect(() => {
+    // Si al cambiar de color la talla ya no existe/está agotada, la limpiamos.
+    if (size && !sizes.find((v) => v.size === size && (v.stock > 0 || v.preorder))) setSize(null);
+  }, [sizes, size]);
+
+  const related = useMemo(() => {
+    if (!product) return [];
+    const complement: Record<string, string[]> = {
+      leggings: ["tops", "sets"],
+      tops: ["leggings", "shorts"],
+      shorts: ["tops"],
+      sets: ["enterizos", "leggings"],
+      enterizos: ["sets", "tops"],
+    };
+    return products
+      .filter((p) => p.active && p.id !== product.id)
+      .sort((a, b) => Number(complement[product.category].includes(b.category)) - Number(complement[product.category].includes(a.category)) || Number(b.featured) - Number(a.featured))
+      .slice(0, 4);
+  }, [products, product]);
+
+  if (loading) {
+    return <div className="mx-auto max-w-7xl px-6 py-20"><div className="aspect-[4/5] max-w-lg animate-pulse rounded-2xl bg-arena" /></div>;
+  }
+  if (!product) {
+    return (
+      <div className="mx-auto max-w-xl px-6 py-32 text-center">
+        <p className="font-display text-5xl text-bordo">Esta pieza no existe</p>
+        <Link href="/tienda" className="btn btn-primary mt-8">Volver a la tienda</Link>
+      </div>
+    );
+  }
+
+  const status = availability(product);
+  const catLabel = CATEGORIES.find((c) => c.id === product.category)?.label;
+  const inCart = variant ? lines.find((l) => l.variantId === variant.id)?.qty ?? 0 : 0;
+  const canAdd = !!variant && (variant.preorder || variant.stock - inCart > 0);
+
+  const handleAdd = () => {
+    if (!variant) {
+      setShowError(true);
+      sizeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!canAdd) return;
+    add(product, variant, 1);
+  };
+
+  const onScroll = () => {
+    const el = galleryRef.current;
+    if (el) setImgIdx(Math.round(el.scrollLeft / el.clientWidth));
+  };
+
+  const askUrl = whatsappUrl(settings.whatsappNumber, `Hola AMOLÍ 💛, tengo una consulta sobre ${product.name}.`);
+  const btnLabel = !variant ? "Elige tu talla" : !canAdd ? (variant.stock === 0 ? "Agotada" : "Ya tienes el máximo en el carrito") : variant.stock === 0 && variant.preorder ? "Pre-ordenar" : "Agregar al carrito";
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 md:px-8 md:pb-8 md:pt-10">
+      <nav className="mb-6 px-2 text-[0.72rem] uppercase tracking-[0.16em] text-beige" aria-label="Ruta">
+        <Link href="/tienda" className="hover:text-bordo">Tienda</Link> ·{" "}
+        <Link href={`/tienda?cat=${product.category}`} className="hover:text-bordo">{catLabel}</Link> ·{" "}
+        <span className="text-bordo">{product.name}</span>
+      </nav>
+
+      <div className="grid gap-8 md:grid-cols-[1.15fr_1fr] md:gap-14">
+        {/* GALERÍA */}
+        <div className="md:flex md:gap-4">
+          <div className="hidden shrink-0 flex-col gap-3 md:flex" aria-label="Miniaturas">
+            {product.images.map((src, i) => (
+              <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "smooth" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative h-24 w-20 overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                <ProductImage src={src} alt="" sizes="80px" />
+              </button>
+            ))}
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
+              {product.images.map((src, i) => (
+                <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
+                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(max-width:768px) 100vw, 55vw" priority={i === 0} />
+                </div>
+              ))}
+            </div>
+            {product.images.length > 1 && (
+              <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5 md:hidden">
+                {product.images.map((_, i) => (
+                  <span key={i} className={`h-1.5 rounded-full transition-all ${imgIdx === i ? "w-6 bg-bordo" : "w-1.5 bg-bordo/35"}`} />
+                ))}
+              </div>
+            )}
+            {product.isNew && <span className="absolute left-4 top-4 rounded-full bg-bordo px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
+          </div>
+        </div>
+
+        {/* INFO */}
+        <div className="px-2 md:px-0 md:pt-2">
+          <p className="eyebrow">{catLabel}</p>
+          <h1 className="font-display mt-2 text-5xl leading-none text-bordo md:text-6xl">{product.name}</h1>
+          <p className="mt-2 text-beige">{product.tagline}</p>
+          <p className="mt-5 text-2xl">
+            <span className="font-semibold text-bordo">{colones(product.price)}</span>
+            {product.compareAt && <span className="ml-3 text-base text-beige line-through">{colones(product.compareAt)}</span>}
+          </p>
+
+          {/* Color */}
+          <div className="mt-7">
+            <p className="label">Color: <span className="font-medium normal-case tracking-normal text-beige">{activeColor}</span></p>
+            <div className="flex flex-wrap gap-3">
+              {colors.map(([name, hex]) => (
+                <button key={name} onClick={() => setColor(name)} aria-label={name} aria-pressed={activeColor === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
+                  <span className="block h-full w-full rounded-full ring-1 ring-linea" style={{ background: hex }} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Talla */}
+          <div className="mt-6" ref={sizeRef}>
+            <div className="flex items-center justify-between">
+              <p className="label !mb-0">Talla</p>
+              <button onClick={() => setGuide(true)} className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-oro-oscuro underline underline-offset-4">
+                <IconRuler width={16} height={16} /> Guía de tallas
+              </button>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2.5" role="group" aria-label="Tallas">
+              {sizes.map((v) => {
+                const out = v.stock === 0 && !v.preorder;
+                return (
+                  <button
+                    key={v.id}
+                    disabled={out}
+                    onClick={() => { setSize(v.size); setShowError(false); }}
+                    aria-pressed={size === v.size}
+                    aria-label={`Talla ${v.size}${out ? ", agotada" : ""}`}
+                    className={`relative h-12 min-w-14 rounded-full border px-4 text-sm font-semibold transition ${size === v.size ? "border-bordo bg-bordo text-white" : out ? "cursor-not-allowed border-linea bg-transparent text-beige/60" : "border-linea bg-papel text-bordo hover:border-bordo"}`}
+                  >
+                    <span className={out ? "line-through" : ""}>{v.size}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className={`mt-3 min-h-5 text-[0.8rem] ${showError ? "font-medium text-error" : variant && variant.stock > 0 && variant.stock <= 3 ? "text-alerta" : "text-beige"}`} aria-live="polite">
+              {showError
+                ? "Por favor elige tu talla para continuar."
+                : variant
+                  ? variant.stock === 0 && variant.preorder
+                    ? "Pre-orden: te avisamos cuando llegue."
+                    : variant.stock <= 3
+                      ? `¡Últimas ${variant.stock} unidades en tu talla!`
+                      : "Disponible ✓"
+                  : status === "agotado"
+                    ? "Por ahora está agotada."
+                    : ""}
+            </p>
+          </div>
+
+          <button onClick={handleAdd} disabled={!!variant && !canAdd} className="btn btn-primary mt-3 hidden w-full !min-h-14 md:flex">
+            {btnLabel}
+          </button>
+          <a href={askUrl} target="_blank" rel="noopener noreferrer" className="mt-3 hidden items-center justify-center gap-2 text-[0.8rem] font-medium text-bordo underline-offset-4 hover:underline md:flex">
+            <IconWhatsApp width={18} height={18} /> ¿Dudas con esta pieza? Escríbenos
+          </a>
+
+          <ul className="mt-7 space-y-3 rounded-2xl bg-arena/50 p-5 text-sm text-bordo">
+            <li className="flex items-center gap-3"><IconTruck width={20} height={20} className="text-oro-oscuro" /> Envío gratis desde {colones(settings.shipping.freeThreshold)}</li>
+            <li className="flex items-center gap-3"><IconSwap width={20} height={20} className="text-oro-oscuro" /> Primer cambio de talla gratis (7 días)</li>
+          </ul>
+
+          <div className="mt-8 divide-y divide-linea border-y border-linea">
+            <Acc title="Descripción" open>
+              <p>{product.description}</p>
+            </Acc>
+            <Acc title="Detalles">
+              <ul className="list-disc space-y-1.5 pl-5">{product.details.map((d) => <li key={d}>{d}</li>)}</ul>
+            </Acc>
+            <Acc title="Tela y cuidado">
+              <p>{product.fabric}</p>
+              <p className="mt-2">Lavar a mano o en ciclo delicado con agua fría, del revés. No usar suavizante ni secadora para que la tela y el logo duren más.</p>
+            </Acc>
+            <Acc title="Envíos y cambios">
+              <p>{settings.returnPolicy}</p>
+              <Link href="/envios-y-cambios" className="mt-2 inline-block underline underline-offset-4">Ver detalles</Link>
+            </Acc>
+          </div>
+        </div>
+      </div>
+
+      {related.length > 0 && (
+        <section className="mt-24">
+          <h2 className="font-display text-center text-4xl text-bordo md:text-5xl">Completa tu look</h2>
+          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+            {related.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
+      )}
+
+      {/* Barra fija móvil */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-crema/95 px-4 py-3 backdrop-blur md:hidden">
+        <div className="flex items-center gap-4">
+          <div className="min-w-0">
+            <p className="truncate text-[0.72rem] text-beige">{product.name}</p>
+            <p className="font-semibold text-bordo">{colones(product.price)}</p>
+          </div>
+          <button onClick={handleAdd} disabled={!!variant && !canAdd} className="btn btn-primary ml-auto flex-1 !px-4">
+            {btnLabel}
+          </button>
+        </div>
+      </div>
+
+      <SizeGuideModal open={guide} onClose={() => setGuide(false)} />
+    </div>
+  );
+}
+
+function Acc({ title, children, open = false }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group py-4">
+      <summary className="flex cursor-pointer list-none items-center justify-between text-[0.78rem] font-semibold uppercase tracking-[0.16em] text-bordo">
+        {title}
+        <span className="text-xl font-light transition-transform group-open:rotate-45">+</span>
+      </summary>
+      <div className="mt-3 text-sm leading-relaxed text-beige">{children}</div>
+    </details>
+  );
+}

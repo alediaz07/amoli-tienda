@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { OutfitBuilder } from "@/components/OutfitBuilder";
+import { SpinLook } from "@/components/SpinLook";
+import { ProductGridSkeleton } from "@/components/ProductCard";
+import { SiteImage } from "@/components/SiteImage";
+import { Star } from "@/components/ui";
+import { colones } from "@/lib/format";
+import { DEFAULT_SITE_IMAGES } from "@/lib/seed";
+import { useData } from "@/lib/state/data";
+
+export default function Home() {
+  const { products, settings, loading } = useData();
+  const img = { ...DEFAULT_SITE_IMAGES, ...settings.siteImages };
+
+  return (
+    <div className="bg-[#1c0009] text-white">
+      {/* ───────── PORTADA ───────── */}
+      <section className="relative flex min-h-[calc(100dvh-34px)] items-end overflow-hidden bg-bordo">
+        <SiteImage
+          src={img.hero}
+          alt="Modelo AMOLÍ"
+          priority
+          className={img.heroTint ? "opacity-80 mix-blend-luminosity" : ""}
+          style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1c0009] via-[#39000f]/35 to-[#39000f]/25" />
+        <div className="pattern-stars absolute inset-0 opacity-[0.08] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
+        <div className="relative z-10 mx-auto w-full max-w-[1500px] px-6 pb-16 pt-32 md:px-12 md:pb-24">
+          <Star size={38} className="twinkle" />
+          <p className="mt-6 text-[0.7rem] font-medium uppercase tracking-[0.45em] text-oro-claro">Activewear premium · Hecho en Costa Rica</p>
+          <h1 className="mt-5 text-[clamp(3rem,11vw,10rem)] font-light uppercase leading-[0.88] tracking-[-0.02em]">
+            Move with
+            <br />
+            <span className="font-display text-metal font-semibold normal-case tracking-normal">Elegance.</span>
+          </h1>
+          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a href="#coleccion" className="btn btn-metal">Ver la colección</a>
+            <span className="text-[0.72rem] uppercase tracking-[0.25em] text-white/60">Tallas XS–XL · Envío gratis desde {colones(settings.shipping.freeThreshold)}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ───────── LETRERO ───────── */}
+      <div className="overflow-hidden border-y border-white/10 py-5" aria-hidden>
+        <div className="flex w-max animate-[marquee_30s_linear_infinite] gap-10 whitespace-nowrap text-[0.78rem] font-medium uppercase tracking-[0.4em] text-oro">
+          {[0, 1].map((k) => (
+            <div key={k} className="flex gap-10">
+              {["Made to empower", "Move with elegance", "Del gym al brunch", "Premium accesible", "Hecho en Costa Rica"].map((t) => (
+                <span key={t} className="flex items-center gap-10">{t} <Star size={16} /></span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* ───────── COLECCIÓN: armador de outfits ───────── */}
+      {/* ───────── PASARELA: giro 360° del look ───────── */}
+      {!loading && products.find((p) => p.id === "p3" && p.active) && <SpinLook product={products.find((p) => p.id === "p3")!} />}
+
+      <section id="coleccion" className="scroll-mt-16">
+        {loading ? (
+          <div className="bg-[#f4efea] px-4 py-24"><ProductGridSkeleton n={4} /></div>
+        ) : (
+          <OutfitBuilder products={products} />
+        )}
+      </section>
+
+      {/* ───────── MANIFIESTO ───────── */}
+      <section className="relative overflow-hidden bg-[#39000f]">
+        <div className="pattern-stars absolute inset-0 opacity-[0.12]" />
+        <div className="relative mx-auto grid max-w-[1500px] items-center gap-12 px-6 py-24 md:grid-cols-[1.1fr_1fr] md:px-12 md:py-36">
+          <blockquote>
+            <p className="font-display text-[clamp(2rem,5vw,4.4rem)] leading-[1.08] text-oro-claro">“Premium no significa inalcanzable. Es ropa para ti, hoy, como eres.”</p>
+            <p className="mt-8 max-w-md leading-relaxed text-white/70">Telas de calidad, acabados en oro rosa y un empaque que se siente como un regalo. Diseñada para cuerpos reales.</p>
+            <Link href="/nosotras" className="mt-8 inline-block border-b border-oro pb-1 text-[0.72rem] uppercase tracking-[0.3em] text-oro-claro">Nuestra historia →</Link>
+          </blockquote>
+          <div className="relative aspect-[4/3]">
+            <SiteImage src={img.manifesto} alt="Empaque AMOLÍ" sizes="(max-width:768px) 100vw, 50vw" />
+            <div className="pointer-events-none absolute -bottom-4 -left-4 h-full w-full border border-oro/60" />
+          </div>
+        </div>
+      </section>
+
+      {/* ───────── CIFRAS ───────── */}
+      <section className="mx-auto grid max-w-[1500px] divide-y divide-white/10 px-6 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-12">
+        {[
+          ["XS — XL", "Tallas para cuerpos reales"],
+          [colones(settings.shipping.freeThreshold), "Envío gratis desde"],
+          ["7 días", "Primer cambio de talla gratis"],
+        ].map(([n, t]) => (
+          <div key={t} className="py-14 text-center">
+            <p className="font-display text-metal text-5xl md:text-6xl">{n}</p>
+            <p className="mt-3 text-[0.7rem] uppercase tracking-[0.3em] text-white/60">{t}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* ───────── CÓMO COMPRAR ───────── */}
+      <section className="border-t border-white/10">
+        <div className="mx-auto max-w-5xl px-6 py-24 md:px-12">
+          <p className="text-center text-[0.7rem] font-medium uppercase tracking-[0.4em] text-oro">Muy fácil</p>
+          <h2 className="mt-4 text-center text-[clamp(2rem,5vw,3.6rem)] font-light uppercase leading-none">Comprar en <span className="font-display text-metal font-semibold normal-case">3 pasos</span></h2>
+          <ol className="mt-14 grid gap-10 md:grid-cols-3">
+            {[
+              ["1", "Elige tu pieza y tu talla", "Toca una talla y se agrega al carrito. Ves la disponibilidad al instante."],
+              ["2", "Completa tus datos", "Entrega y forma de pago en menos de un minuto."],
+              ["3", "Confirma por WhatsApp", "Te abrimos el chat con tu pedido listo. Nosotras coordinamos pago y entrega."],
+            ].map(([n, t, d]) => (
+              <li key={n} className="text-center">
+                <span className="font-display text-metal text-7xl">{n}</span>
+                <h3 className="mt-2 text-[0.85rem] font-semibold uppercase tracking-[0.16em]">{t}</h3>
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-white/60">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ───────── PREGUNTAS FRECUENTES ───────── */}
+      <section className="mx-auto max-w-3xl px-6 pb-24 md:px-12">
+        <h2 className="text-center text-[clamp(1.8rem,4vw,2.8rem)] font-light uppercase">Preguntas <span className="font-display text-metal font-semibold normal-case">frecuentes</span></h2>
+        <div className="mt-10 space-y-3">
+          {[
+            ["¿Cómo sé mi talla?", "Tenemos una guía con medidas de busto, cintura y cadera. Si estás entre dos tallas, elige la mayor. Y tu primer cambio es gratis."],
+            ["¿Cuánto tarda el envío?", `GAM: 1–2 días hábiles (${colones(settings.shipping.gamFee)}). Resto del país: 3–5 días (${colones(settings.shipping.restoFee)}). Gratis desde ${colones(settings.shipping.freeThreshold)}.`],
+            ["¿Cómo pago?", "Por SINPE Móvil, transferencia o contra entrega en el GAM. Te damos los datos por WhatsApp al confirmar."],
+            ["¿Puedo cambiar mi pedido?", "Sí: cambio de talla gratis durante 7 días, con la prenda sin usar y con etiquetas."],
+          ].map(([q, a]) => (
+            <details key={q} className="group rounded-2xl border border-white/12 p-5 transition open:border-oro/50 open:bg-white/[0.04]">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium uppercase tracking-[0.12em]">
+                {q}
+                <span className="text-2xl font-light text-oro transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-white/65">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* ───────── CIERRE ───────── */}
+      <section className="border-t border-white/10 px-6 py-28 text-center">
+        <Star size={40} className="twinkle mx-auto" />
+        <h2 className="mt-6 text-[clamp(2.4rem,7vw,6rem)] font-light uppercase leading-none">Elige tu <span className="font-display text-metal font-semibold normal-case">pieza</span></h2>
+        <a href="#coleccion" className="btn btn-metal mt-10">Volver a la colección</a>
+      </section>
+
+      <style>{`@keyframes marquee{to{transform:translateX(-50%)}}`}</style>
+    </div>
+  );
+}

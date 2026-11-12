@@ -1,0 +1,69 @@
+import Link from "next/link";
+import { colones } from "@/lib/format";
+import type { Product } from "@/lib/types";
+import { ProductImage } from "./ProductImage";
+
+export function availability(p: Product): "agotado" | "ultimas" | "ok" {
+  const anyPre = p.variants.some((v) => v.preorder);
+  const total = p.variants.reduce((s, v) => s + v.stock, 0);
+  if (total === 0 && !anyPre) return "agotado";
+  if (total > 0 && total <= 8) return "ultimas";
+  return "ok";
+}
+
+export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
+  const status = availability(product);
+  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
+  const second = product.images[1];
+  return (
+    <Link href={`/producto/${product.slug}`} className="group block" aria-label={`${product.name}, ${colones(product.price)}`}>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-arena">
+        <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
+          <ProductImage src={product.images[0]} alt={product.name} priority={priority} />
+        </div>
+        {second && (
+          <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden">
+            <ProductImage src={second} alt="" />
+          </div>
+        )}
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {product.isNew && <span className="rounded-full bg-bordo px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
+          {status === "ultimas" && <span className="rounded-full bg-papel/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-oro-oscuro">Últimas unidades</span>}
+          {status === "agotado" && <span className="rounded-full bg-tinta/85 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-white">Agotado</span>}
+        </div>
+        {status === "agotado" && <div className="absolute inset-0 bg-papel/40" />}
+      </div>
+      <div className="mt-3 px-1">
+        <h3 className="text-[0.95rem] font-medium leading-snug text-bordo">{product.name}</h3>
+        <p className="mt-0.5 line-clamp-1 text-[0.8rem] text-beige">{product.tagline}</p>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="text-[0.95rem]">
+            <span className="font-semibold text-bordo">{colones(product.price)}</span>
+            {product.compareAt && (
+              <span className="ml-2 text-[0.8rem] text-beige line-through">{colones(product.compareAt)}</span>
+            )}
+          </p>
+          <div className="flex -space-x-1" aria-label={`${colors.length} colores`}>
+            {colors.slice(0, 5).map(([name, hex]) => (
+              <span key={name} title={name} className="h-4 w-4 rounded-full border border-white shadow-sm ring-1 ring-linea" style={{ background: hex }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function ProductGridSkeleton({ n = 4 }: { n?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-4 md:gap-x-6">
+      {Array.from({ length: n }).map((_, i) => (
+        <div key={i}>
+          <div className="aspect-[4/5] animate-pulse rounded-2xl bg-arena" />
+          <div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-arena" />
+          <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-arena" />
+        </div>
+      ))}
+    </div>
+  );
+}
