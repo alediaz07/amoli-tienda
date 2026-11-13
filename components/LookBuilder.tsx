@@ -1,0 +1,144 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { colones } from "@/lib/format";
+import { useCart } from "@/lib/state/cart";
+import { ALL_SIZES, type Product, type Size } from "@/lib/types";
+import { ProductImage } from "./ProductImage";
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/**
+ * «Elige tu look»: fotos reales de la sesión. Se elige prenda, color y talla;
+ * las fotos cambian con el color. El Bolero Halo se puede sumar al Enterizo Flare
+ * en Petróleo (hay fotos reales de esa combinación).
+ */
+export function LookBuilder({ products }: { products: Product[] }) {
+  const { add } = useCart();
+  const list = useMemo(() => products.filter((p) => p.active && p.images.length > 0 && !p.images[0].startsWith("ph:")), [products]);
+  const [pid, setPid] = useState<string | null>(null);
+  const [color, setColor] = useState<string | null>(null);
+  const [size, setSize] = useState<Size | null>(null);
+  const [withBolero, setWithBolero] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [msg, setMsg] = useState<string | null>(null);
+  const touch = useRef<number | null>(null);
+
+  const bolero = list.find((p) => norm(p.name).includes("bolero"));
+  const mainList = list;
+  const product = list.find((p) => p.id === pid) ?? mainList[0];
+  if (!product) return null;
+
+  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
+  const activeColor = colors.find(([c]) => c === color)?.[0] ?? colors[0]?.[0] ?? "";
+  const canBolero = !!bolero && product !== bolero && norm(product.name).includes("flare") && norm(activeColor) === "petroleo";
+  const combo = canBolero && withBolero;
+  const photos = combo ? bolero!.images : product.colorImages?.[activeColor] ?? product.images;
+  const i = Math.min(idx, photos.length - 1);
+  const sizes = ALL_SIZES.map((s) => product.variants.find((v) => v.color === activeColor && v.size === s)).filter(Boolean) as Product["variants"];
+  const total = product.price + (combo ? bolero!.price : 0);
+
+  const go = (d: number) => setIdx((x) => (Math.min(x, photos.length - 1) + d + photos.length) % photos.length);
+  const reset = () => { setIdx(0); setMsg(null); };
+
+  const addToCart = () => {
+    const v = sizes.find((x) => x.size === size);
+    if (!v) return setMsg("Elige tu talla.");
+    if (v.stock <= 0 && !v.preorder) return setMsg("Esa talla está agotada.");
+    add(product, v, 1);
+    if (combo) {
+      const bv = bolero!.variants.find((x) => x.size === size) ?? bolero!.variants[0];
+      if (bv && (bv.stock > 0 || bv.preorder)) add(bolero!, bv, 1);
+    }
+    setMsg("Agregado al carrito ✓");
+  };
+
+  return (
+    <div className="bg-[#f4efea] px-4 py-16 md:px-10 md:py-24">
+      <div className="mx-auto max-w-6xl">
+        <p className="eyebrow text-center">La colección</p>
+        <h2 className="font-display mt-2 text-center text-[clamp(2.2rem,5vw,4rem)] leading-none text-bordo">Elige tu look</h2>
+
+        <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2" role="tablist" aria-label="Prendas">
+          {mainList.map((p) => (
+            <button key={p.id} role="tab" aria-selected={p.id === product.id} onClick={() => { setPid(p.id); setColor(null); setSize(null); setWithBolero(false); reset(); }}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${p.id === product.id ? "border-bordo bg-bordo text-white" : "border-linea text-bordo hover:border-bordo"}`}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-10 grid items-start gap-8 md:grid-cols-[1.05fr_1fr] md:gap-14">
+          <div>
+            <div
+              className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-arena"
+              onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+              onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
+            >
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Bolero Halo" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" priority={false} key={photos[i]} />
+              {photos.length > 1 && (
+                <>
+                  <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
+                  <button aria-label="Foto siguiente" onClick={() => go(1)} className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">›</button>
+                  <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
+                    {photos.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-white" : "w-1.5 bg-white/60"}`} />)}
+                  </div>
+                </>
+              )}
+            </div>
+            {photos.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+                {photos.map((src, k) => (
+                  <button key={src} onClick={() => setIdx(k)} aria-label={`Ver foto ${k + 1}`} aria-current={k === i} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${k === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                    <ProductImage src={src} alt="" sizes="64px" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="md:pt-4">
+            <p className="font-display text-4xl leading-none text-bordo md:text-5xl">{product.name}</p>
+            <p className="mt-2 text-beige">{product.tagline}</p>
+            <p className="mt-4 text-2xl font-semibold text-bordo">{colones(total)}</p>
+
+            <p className="label mt-7">Color: <span className="font-medium normal-case tracking-normal text-beige">{activeColor}</span></p>
+            <div className="flex flex-wrap gap-3">
+              {colors.map(([name, hex]) => (
+                <button key={name} onClick={() => { setColor(name); setSize(null); setWithBolero(false); reset(); }} aria-label={name} aria-pressed={activeColor === name} title={name}
+                  className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
+                  <span className="block h-full w-full rounded-full ring-1 ring-linea" style={{ background: hex }} />
+                </button>
+              ))}
+            </div>
+
+            {canBolero && (
+              <label className="mt-6 flex cursor-pointer items-center gap-3 rounded-xl border border-linea bg-white/60 p-3 text-sm text-bordo">
+                <input type="checkbox" checked={withBolero} onChange={(e) => { setWithBolero(e.target.checked); setIdx(0); setMsg(null); }} className="h-4 w-4 accent-[#39000f]" />
+                <span>Sumar <strong>{bolero!.name}</strong> <span className="text-beige">(+{colones(bolero!.price)})</span></span>
+              </label>
+            )}
+
+            <p className="label mt-7">Talla</p>
+            <div className="flex flex-wrap gap-2">
+              {sizes.map((v) => {
+                const out = v.stock <= 0 && !v.preorder;
+                return (
+                  <button key={v.id} disabled={out} onClick={() => { setSize(v.size); setMsg(null); }} aria-pressed={size === v.size}
+                    className={`h-11 min-w-[3rem] rounded-full border px-4 text-sm transition ${size === v.size ? "border-bordo bg-bordo text-white" : "border-linea hover:border-bordo"} ${out ? "cursor-not-allowed opacity-40 line-through" : ""}`}>
+                    {v.size}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button type="button" onClick={addToCart} className="btn btn-primary mt-7 w-full">{combo ? "Agregar el look al carrito" : "Agregar al carrito"}</button>
+            {msg && <p role="status" className="mt-3 text-sm text-bordo">{msg}</p>}
+            <Link href={`/producto/${product.slug}`} className="mt-4 inline-block text-xs uppercase tracking-[0.16em] text-beige underline-offset-4 hover:text-bordo hover:underline">Ver detalles de la prenda →</Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
