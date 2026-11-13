@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LookBuilder } from "@/components/LookBuilder";
+import { SpinLook } from "@/components/SpinLook";
 import { ProductGridSkeleton } from "@/components/ProductCard";
 import { SiteImage } from "@/components/SiteImage";
 import { Star } from "@/components/ui";
@@ -55,6 +56,9 @@ export default function Home() {
       </div>
 
       {/* ───────── COLECCIÓN: elige tu look (fotos reales) ───────── */}
+      {/* ───────── PASARELA: giro 360° del look ───────── */}
+      {!loading && products.find((p) => p.id === "p3" && p.active) && <SpinLook product={products.find((p) => p.id === "p3")!} />}
+
       <section id="coleccion" className="scroll-mt-16">
         {loading ? (
           <div className="bg-[#f4efea] px-4 py-24"><ProductGridSkeleton n={4} /></div>
