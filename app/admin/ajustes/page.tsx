@@ -81,7 +81,7 @@ export default function SettingsPage() {
             <F label="Gran Área Metropolitana"><input className="field" type="number" min={0} value={s.shipping.gamFee} onChange={(e) => updShip("gamFee", +e.target.value)} /></F>
             <F label="Resto del país"><input className="field" type="number" min={0} value={s.shipping.restoFee} onChange={(e) => updShip("restoFee", +e.target.value)} /></F>
             <F label="Retiro en punto aliado"><input className="field" type="number" min={0} value={s.shipping.retiroFee} onChange={(e) => updShip("retiroFee", +e.target.value)} /></F>
-            <F label="Envío gratis desde"><input className="field" type="number" min={0} step={1000} value={s.shipping.freeThreshold} onChange={(e) => updShip("freeThreshold", +e.target.value)} /></F>
+            <F label="Envío gratis desde"><input className="field" type="number" min={0} step="any" value={s.shipping.freeThreshold} onChange={(e) => updShip("freeThreshold", +e.target.value)} /></F>
           </div>
         </Card>
 

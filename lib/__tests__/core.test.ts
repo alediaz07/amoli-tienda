@@ -30,6 +30,10 @@ describe("pricing", () => {
   });
   it("formatea colones", () => {
     expect(colones(27500)).toMatch(/^₡27.500$|^₡27 500$/);
+    // Sin redondeo: los céntimos se conservan tal cual se definen.
+    expect(colones(12345.5)).toMatch(/^₡12.345,50?$|^₡12 345,5$/);
+    expect(colones(12345.5)).not.toMatch(/12.346/);
+    expect(colones(0.1 + 0.2)).toBe("₡0,3");
   });
 });
 

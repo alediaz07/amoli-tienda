@@ -20,6 +20,19 @@ export interface NewOrderInput {
   shipping: number;
 }
 
+/** Venta registrada a mano desde el panel (feria, tienda, WhatsApp…). Los precios de cada línea se pueden ajustar. */
+export interface ManualSaleInput {
+  items: OrderItem[];
+  payment: PaymentMethod;
+  channel: string;
+  status: OrderStatus;
+  customerName?: string;
+  customerPhone?: string;
+  note?: string;
+  /** Fecha de la venta (ms). Por defecto, ahora. */
+  date?: number;
+}
+
 /**
  * Contrato único de acceso a datos. Hoy lo cumple la implementación local
  * (IndexedDB); al despegar se agrega `supabase/` con el mismo contrato y se
@@ -35,6 +48,8 @@ export interface Repo {
   listMovements(): Promise<StockMovement[]>;
   // Pedidos
   createOrder(input: NewOrderInput): Promise<Order>;
+  /** Registra una venta a mano: descuenta stock y aparece en pedidos y reportes. */
+  createManualSale(input: ManualSaleInput): Promise<Order>;
   listOrders(): Promise<Order[]>;
   updateOrderStatus(id: string, status: OrderStatus): Promise<void>;
   saveOrderNote(id: string, note: string): Promise<void>;

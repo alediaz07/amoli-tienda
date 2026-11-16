@@ -16,6 +16,7 @@ export default function Customers() {
     const map = new Map<string, { name: string; phone: string; orders: number; spent: number; last: number; where: string }>();
     for (const o of orders) {
       if (o.status === "cancelado") continue;
+      if (!o.customer.phone.trim()) continue; // ventas manuales sin datos de clienta
       const key = o.customer.phone.replace(/\D/g, "").replace(/^506/, "");
       const c = map.get(key) ?? { name: o.customer.name, phone: o.customer.phone, orders: 0, spent: 0, last: 0, where: "" };
       c.orders += 1;

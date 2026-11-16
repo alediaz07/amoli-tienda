@@ -1,8 +1,14 @@
-const nf = new Intl.NumberFormat("es-CR", { maximumFractionDigits: 0 });
+// Sin redondeo: si el precio tiene céntimos se muestran (₡12 345,50); si no, entero (₡27 500).
+const nf = new Intl.NumberFormat("es-CR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+/** Quita el ruido de coma flotante (0.1 + 0.2) sin redondear precios reales: 2 decimales. */
+export function money(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
 
 /** ₡27 500 */
 export function colones(n: number): string {
-  return `₡${nf.format(Math.round(n)).replace(/ /g, " ")}`;
+  return `₡${nf.format(money(n)).replace(/[  ]/g, " ")}`;
 }
 
 export function slugify(s: string): string {

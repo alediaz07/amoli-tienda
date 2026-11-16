@@ -11,6 +11,8 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   sinpe: "SINPE Móvil",
   transferencia: "Transferencia bancaria",
   contraentrega: "Pago contra entrega",
+  efectivo: "Efectivo",
+  tarjeta: "Tarjeta",
 };
 
 export function cleanPhone(raw: string): string {

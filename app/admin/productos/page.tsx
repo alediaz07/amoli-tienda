@@ -76,6 +76,9 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const [stock, setStock] = useState<Record<string, number>>(Object.fromEntries((initial?.variants ?? []).map((v) => [`${v.color}|${v.size}`, v.stock])));
   const [pre, setPre] = useState<Record<string, boolean>>(Object.fromEntries((initial?.variants ?? []).map((v) => [`${v.color}|${v.size}`, !!v.preorder])));
   const [err, setErr] = useState<string | null>(null);
+  // Para no re-crear combinaciones color+talla que se quitaron a mano en Inventario.
+  const initialSizes = new Set(initial?.variants.map((v) => v.size) ?? []);
+  const initialColors = new Set(initial?.variants.map((v) => v.color) ?? []);
 
   const addFiles = async (files: FileList | null) => {
     if (!files) return;
@@ -92,10 +95,11 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     const existing = new Map((initial?.variants ?? []).map((v) => [`${v.color}|${v.size}`, v]));
     const code = slugify(name).slice(0, 6).toUpperCase() || "PRD";
     const variants: Variant[] = colors.flatMap((c) =>
-      sizes.map((s) => {
+      sizes.flatMap((s) => {
         const key = `${c.name}|${s}`;
         const prev = existing.get(key);
-        return {
+        if (initial && !prev && initialSizes.has(s) && initialColors.has(c.name)) return []; // quitada a mano
+        return [{
           id: prev?.id ?? uid("v"),
           size: s,
           color: c.name.trim(),
@@ -103,7 +107,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
           sku: prev?.sku ?? `AM-${code}-${c.name.slice(0, 3).toUpperCase()}-${s}`,
           stock: Math.max(0, Math.floor(stock[key] ?? 0)),
           preorder: !!pre[key],
-        };
+        }];
       }),
     );
     onSave({
@@ -149,8 +153,8 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
             <L label="Descripción" className="md:col-span-2"><textarea className="field" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></L>
             <L label="Tela"><input className="field" value={fabric} onChange={(e) => setFabric(e.target.value)} /></L>
             <L label="Alerta de stock bajo (≤)"><input className="field" type="number" min={0} value={threshold} onChange={(e) => setThreshold(+e.target.value)} /></L>
-            <L label="Precio (₡)"><input className="field" type="number" min={0} step={500} value={price || ""} onChange={(e) => setPrice(+e.target.value)} /></L>
-            <L label="Precio anterior (₡, opcional)"><input className="field" type="number" min={0} step={500} value={compareAt || ""} onChange={(e) => setCompareAt(+e.target.value)} /></L>
+            <L label="Precio (₡)"><input className="field" type="number" min={0} step="any" value={price || ""} onChange={(e) => setPrice(+e.target.value)} /></L>
+            <L label="Precio anterior (₡, opcional)"><input className="field" type="number" min={0} step="any" value={compareAt || ""} onChange={(e) => setCompareAt(+e.target.value)} /></L>
           </div>
 
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-bordo">

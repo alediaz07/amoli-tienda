@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Card, Empty, PageHeader } from "@/components/admin";
-import { IconMinus, IconPlus } from "@/components/ui";
+import { IconClose, IconMinus, IconPlus } from "@/components/ui";
 import { totalStock } from "@/lib/data/stock";
 import { formatDate } from "@/lib/format";
 import { useData, useRepoQuery } from "@/lib/state/data";
-import type { Product, StockMovement } from "@/lib/types";
+import { ALL_SIZES, type Product, type Size, type StockMovement, type Variant } from "@/lib/types";
 
 const REASONS = ["Ingreso de mercadería", "Ajuste manual", "Venta presencial / feria", "Merma o daño", "Conteo físico"];
 
@@ -56,7 +56,7 @@ export default function Inventory() {
 
       {list.length === 0 ? <Empty>No hay productos con ese filtro.</Empty> : (
         <div className="space-y-4">
-          {list.map((p) => <ProductStock key={p.id} p={p} onAdjust={(v, d) => repo.adjustStock(p.id, v, d, reason)} />)}
+          {list.map((p) => <ProductStock key={p.id} p={p} onAdjust={(v, d) => repo.adjustStock(p.id, v, d, reason)} onSave={(np) => repo.saveProduct(np)} />)}
         </div>
       )}
 
@@ -76,13 +76,53 @@ export default function Inventory() {
   );
 }
 
-function ProductStock({ p, onAdjust }: { p: Product; onAdjust: (variantId: string, delta: number) => void }) {
+function ProductStock({ p, onAdjust, onSave }: { p: Product; onAdjust: (variantId: string, delta: number) => void; onSave: (p: Product) => Promise<void> | void }) {
   const colors = Array.from(new Set(p.variants.map((v) => v.color)));
+  const sizes = ALL_SIZES.filter((s) => p.variants.some((v) => v.size === s));
+  const missing = ALL_SIZES.filter((s) => !sizes.includes(s));
+  const code = p.name.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase() || "PRD";
+
+  /** Quita una talla de todos los colores de la prenda. */
+  const removeSize = async (s: Size) => {
+    if (sizes.length <= 1) return alert("La prenda necesita al menos una talla.");
+    const units = p.variants.filter((v) => v.size === s).reduce((a, v) => a + v.stock, 0);
+    if (!confirm(`¿Quitar la talla ${s} de «${p.name}» en todos los colores?${units ? ` Se perderán ${units} unidades registradas.` : ""}`)) return;
+    await onSave({ ...p, variants: p.variants.filter((v) => v.size !== s) });
+  };
+  /** Agrega una talla a todos los colores, con 0 unidades. */
+  const addSize = async (s: Size) => {
+    const adds: Variant[] = colors.map((c) => {
+      const ref = p.variants.find((v) => v.color === c)!;
+      return { id: `${p.id}-${c}-${s}`.toLowerCase().replace(/[^a-z0-9-]+/g, "-"), size: s, color: c, colorHex: ref.colorHex, sku: `AM-${code}-${c.slice(0, 3).toUpperCase()}-${s}`, stock: 0, preorder: false };
+    });
+    await onSave({ ...p, variants: [...p.variants, ...adds].sort((a, b) => ALL_SIZES.indexOf(a.size) - ALL_SIZES.indexOf(b.size)) });
+  };
+  /** Quita una sola combinación color + talla. */
+  const removeVariant = async (v: Variant) => {
+    if (p.variants.length <= 1) return alert("La prenda necesita al menos una variante.");
+    if (!confirm(`¿Quitar ${v.color} · ${v.size} de «${p.name}»?${v.stock ? ` Se perderán ${v.stock} unidades registradas.` : ""}`)) return;
+    await onSave({ ...p, variants: p.variants.filter((x) => x.id !== v.id) });
+  };
   return (
     <Card>
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h2 className="font-semibold text-bordo">{p.name}</h2>
         <span className="text-xs text-beige">{totalStock(p)} uds · alerta ≤ {p.lowStockThreshold}</span>
+      </div>
+      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-linea pb-3">
+        <span className="text-[0.7rem] font-semibold uppercase tracking-[0.12em] text-beige">Tallas de esta prenda</span>
+        {sizes.map((s) => (
+          <span key={s} className="inline-flex items-center gap-1 rounded-full border border-linea bg-crema py-1 pl-3 pr-1 text-xs font-semibold text-bordo">
+            {s}
+            <button type="button" aria-label={`Quitar talla ${s} de ${p.name}`} title={`Quitar talla ${s}`} onClick={() => void removeSize(s)} className="flex h-5 w-5 items-center justify-center rounded-full text-beige hover:bg-error/10 hover:text-error"><IconClose width={12} height={12} /></button>
+          </span>
+        ))}
+        {missing.length > 0 && (
+          <select aria-label={`Agregar talla a ${p.name}`} className="field !min-h-8 !w-auto !py-0.5 !text-xs" value="" onChange={(e) => { if (e.target.value) void addSize(e.target.value as Size); }}>
+            <option value="">+ Agregar talla</option>
+            {missing.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        )}
       </div>
       <div className="space-y-4">
         {colors.map((c) => {
@@ -96,7 +136,8 @@ function ProductStock({ p, onAdjust }: { p: Product; onAdjust: (variantId: strin
                 {vs.map((v) => {
                   const tone = v.stock === 0 ? "border-error/40 bg-error/5" : v.stock <= p.lowStockThreshold ? "border-alerta/40 bg-alerta/5" : "border-linea bg-crema";
                   return (
-                    <div key={v.id} className={`rounded-xl border p-2 text-center ${tone}`}>
+                    <div key={v.id} className={`relative rounded-xl border p-2 text-center ${tone}`}>
+                      <button type="button" aria-label={`Quitar ${c} ${v.size} de ${p.name}`} title="Quitar solo esta talla en este color" onClick={() => void removeVariant(v)} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full text-beige/70 hover:bg-white hover:text-error"><IconClose width={11} height={11} /></button>
                       <p className="text-xs font-semibold text-bordo">{v.size}{v.preorder && <span className="ml-1 text-[0.6rem] text-oro-oscuro">PRE</span>}</p>
                       <div className="mt-1 flex items-center justify-between">
                         <button aria-label={`Restar ${p.name} ${c} ${v.size}`} disabled={v.stock === 0} onClick={() => onAdjust(v.id, -1)} className="flex h-8 w-8 items-center justify-center rounded-full text-bordo hover:bg-white disabled:opacity-30"><IconMinus width={16} height={16} /></button>

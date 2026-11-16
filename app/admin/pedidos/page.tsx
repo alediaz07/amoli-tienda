@@ -3,12 +3,13 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Card, Empty, PageHeader, StatusBadge, STATUS_LABEL } from "@/components/admin";
-import { IconClose, IconPrint, IconWhatsApp } from "@/components/ui";
+import { IconClose, IconPlus, IconPrint, IconWhatsApp } from "@/components/ui";
 import { StockError } from "@/lib/data/repository";
 import { colones, formatDate } from "@/lib/format";
 import { useData, useRepoQuery } from "@/lib/state/data";
 import { ORDER_STATUSES, type Order, type OrderStatus } from "@/lib/types";
 import { customerTemplate, DELIVERY_LABEL, PAYMENT_LABEL, whatsappUrl } from "@/lib/whatsapp";
+import { NewSale } from "./NewSale";
 
 function Orders() {
   const { repo } = useData();
@@ -17,6 +18,8 @@ function Orders() {
   const [filter, setFilter] = useState<OrderStatus | "todos">("todos");
   const [q, setQ] = useState("");
   const [selected, setSelected] = useState<string | null>(params.get("id"));
+  const [newSale, setNewSale] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -32,7 +35,8 @@ function Orders() {
 
   return (
     <>
-      <PageHeader title="Pedidos" subtitle={`${orders.length} en total`} />
+      <PageHeader title="Pedidos" subtitle={`${orders.length} en total`} actions={<button className="btn btn-primary btn-sm" onClick={() => setNewSale(true)}><IconPlus width={16} height={16} /> Nueva venta</button>} />
+      {flash && <p role="status" className="mb-4 rounded-xl bg-ok/10 p-3 text-sm text-ok">{flash}</p>}
       <div className="no-scrollbar -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
         {[{ id: "todos", label: "Todos", n: orders.length }, ...ORDER_STATUSES.map((s) => ({ ...s, n: counts(s.id) }))].map((t) => (
           <button key={t.id} onClick={() => setFilter(t.id as never)} aria-pressed={filter === t.id} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition ${filter === t.id ? "border-bordo bg-bordo text-white" : "border-linea bg-papel text-bordo"}`}>
@@ -50,8 +54,8 @@ function Orders() {
             <li key={o.id}>
               <button onClick={() => setSelected(o.id)} className="flex w-full items-center gap-3 rounded-2xl border border-linea bg-papel p-4 text-left transition hover:border-bordo/40">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-bordo">{o.code} <span className="font-normal text-beige">· {o.customer.name}</span></p>
-                  <p className="mt-0.5 truncate text-xs text-beige">{formatDate(o.createdAt)} · {o.items.reduce((s, i) => s + i.qty, 0)} prendas · {PAYMENT_LABEL[o.payment]}</p>
+                  <p className="font-semibold text-bordo">{o.code} <span className="font-normal text-beige">· {o.customer.name}</span>{o.source === "manual" && <span className="ml-2 rounded-full bg-arena px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-bordo">Venta manual</span>}</p>
+                  <p className="mt-0.5 truncate text-xs text-beige">{formatDate(o.createdAt)} · {o.items.reduce((s, i) => s + i.qty, 0)} prendas · {PAYMENT_LABEL[o.payment]}{o.channel ? ` · ${o.channel}` : ""}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5">
                   <span className="font-semibold text-bordo">{colones(o.total)}</span>
@@ -62,6 +66,8 @@ function Orders() {
           ))}
         </ul>
       )}
+
+      {newSale && <NewSale onClose={() => setNewSale(false)} onDone={(code) => { setNewSale(false); setFlash(`Venta ${code} registrada. El stock ya se descontó.`); setTimeout(() => setFlash(null), 6000); }} />}
 
       {current && <OrderDetail order={current} onClose={() => setSelected(null)} onChange={async (s) => {
         try { await repo.updateOrderStatus(current.id, s); } catch (e) { alert(e instanceof StockError ? e.message : "No se pudo actualizar."); }
@@ -128,15 +134,15 @@ function OrderDetail({ order, onClose, onChange, onNote }: { order: Order; onClo
           <Card title="Clienta">
             <p className="font-medium text-bordo">{order.customer.name}</p>
             <p className="text-sm text-beige">{order.customer.phone}</p>
-            <p className="mt-2 text-sm text-bordo">{DELIVERY_LABEL[order.delivery]}</p>
-            {order.delivery !== "retiro" && <p className="text-sm text-beige">{order.customer.address}, {order.customer.canton}, {order.customer.province}</p>}
+            {order.source === "manual" ? <p className="mt-2 text-sm text-bordo">Venta manual{order.channel ? ` · ${order.channel}` : ""}</p> : <p className="mt-2 text-sm text-bordo">{DELIVERY_LABEL[order.delivery]}</p>}
+            {order.source !== "manual" && order.delivery !== "retiro" && <p className="text-sm text-beige">{order.customer.address}, {order.customer.canton}, {order.customer.province}</p>}
             {order.customer.notes && <p className="mt-2 rounded-lg bg-arena/50 p-2 text-sm italic text-bordo">“{order.customer.notes}”</p>}
             <p className="mt-2 text-sm text-beige">Pago: <span className="text-bordo">{PAYMENT_LABEL[order.payment]}</span></p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            {order.customer.phone.trim() && <div className="mt-4 flex flex-wrap gap-2">
               <a className="btn btn-wa btn-sm" target="_blank" rel="noopener noreferrer" href={wa("confirmar")}><IconWhatsApp width={16} height={16} /> Confirmar</a>
               <a className="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href={wa("pago")}>Datos de pago</a>
               <a className="btn btn-outline btn-sm" target="_blank" rel="noopener noreferrer" href={wa("enviado")}>Avisar envío</a>
-            </div>
+            </div>}
             {order.payment === "sinpe" && <p className="mt-3 text-xs text-beige">Tu SINPE configurado: {settings.sinpeNumber} ({settings.sinpeName})</p>}
           </Card>
 

@@ -66,7 +66,7 @@ export const ORDER_STATUSES: { id: OrderStatus; label: string }[] = [
 ];
 
 export type DeliveryMethod = "gam" | "resto" | "retiro";
-export type PaymentMethod = "sinpe" | "transferencia" | "contraentrega";
+export type PaymentMethod = "sinpe" | "transferencia" | "contraentrega" | "efectivo" | "tarjeta";
 
 export interface CustomerInfo {
   name: string;
@@ -103,6 +103,10 @@ export interface Order {
   createdAt: number;
   internalNote?: string;
   stockReserved: boolean;
+  /** "manual" = venta registrada a mano desde el panel. */
+  source?: "tienda" | "manual";
+  /** Dónde se hizo la venta (solo ventas manuales): feria, WhatsApp, Instagram… */
+  channel?: string;
 }
 
 export interface StockMovement {

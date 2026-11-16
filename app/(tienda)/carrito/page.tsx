@@ -210,7 +210,7 @@ export default function CartPage() {
                   ["sinpe", "SINPE Móvil", "El más rápido"],
                   ["transferencia", "Transferencia", "Bancaria"],
                   ["contraentrega", "Contra entrega", "Solo en el GAM"],
-                ] as [PaymentMethod, string, string][]
+                ] as [Extract<PaymentMethod, "sinpe" | "transferencia" | "contraentrega">, string, string][]
               ).map(([id, t, s]) => (
                 <Radio key={id} checked={f.payment === id} onChange={() => set("payment", id)} title={t} sub={s} />
               ))}

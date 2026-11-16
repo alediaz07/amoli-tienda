@@ -9,7 +9,7 @@ import type {
   Settings,
   StockMovement,
 } from "../../types";
-import { StockError, type NewOrderInput, type Repo } from "../repository";
+import { StockError, type ManualSaleInput, type NewOrderInput, type Repo } from "../repository";
 import { applyChanges, planReservation } from "../stock";
 import * as idb from "./idb";
 
@@ -173,6 +173,30 @@ class LocalRepo implements Repo {
   async listOrders() {
     await this.init();
     return (await idb.getAll<Order>("orders")).sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  async createManualSale(input: ManualSaleInput): Promise<Order> {
+    const order = await this.createOrder({
+      customer: { name: input.customerName?.trim() || "Venta en tienda", phone: input.customerPhone?.trim() ?? "", province: "", canton: "", address: "" },
+      delivery: "retiro",
+      payment: input.payment,
+      items: input.items,
+      shipping: 0,
+    });
+    const subtotal = input.items.reduce((s, i) => s + i.price * i.qty, 0);
+    const final: Order = {
+      ...order,
+      subtotal,
+      total: subtotal,
+      status: input.status,
+      createdAt: input.date ?? order.createdAt,
+      source: "manual",
+      channel: input.channel,
+      internalNote: input.note?.trim() || undefined,
+    };
+    await idb.put("orders", final);
+    this.changed();
+    return final;
   }
 
   async updateOrderStatus(id: string, status: OrderStatus) {

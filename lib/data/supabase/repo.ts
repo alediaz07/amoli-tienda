@@ -1,7 +1,7 @@
 import { uid } from "../../format";
 import { buildSeedProducts, DEFAULT_SETTINGS } from "../../seed";
 import type { AnalyticsEvent, EventName, Order, OrderStatus, Product, Settings, StockMovement } from "../../types";
-import { StockError, type NewOrderInput, type Repo } from "../repository";
+import { StockError, type ManualSaleInput, type NewOrderInput, type Repo } from "../repository";
 import { getSupabase } from "./client";
 
 /** Quita lo que solo existía para el acceso local de desarrollo. */
@@ -92,6 +92,33 @@ class SupabaseRepo implements Repo {
     if (error) throw new StockError(error.message);
     this.emit();
     return data as Order;
+  }
+  async createManualSale(input: ManualSaleInput): Promise<Order> {
+    // El RPC valida y descuenta el stock; luego se ajustan precios, estado, canal y fecha.
+    const order = await this.createOrder({
+      customer: { name: input.customerName?.trim() || "Venta en tienda", phone: input.customerPhone?.trim() ?? "", province: "", canton: "", address: "" },
+      delivery: "retiro",
+      payment: input.payment,
+      items: input.items,
+      shipping: 0,
+    });
+    const subtotal = input.items.reduce((s, i) => s + i.price * i.qty, 0);
+    const createdAt = input.date ?? order.createdAt;
+    const final: Order = {
+      ...order,
+      items: order.items.map((it, k) => ({ ...it, price: input.items[k]?.price ?? it.price })),
+      subtotal,
+      total: subtotal,
+      status: input.status,
+      createdAt,
+      source: "manual",
+      channel: input.channel,
+      internalNote: input.note?.trim() || undefined,
+    };
+    const { error } = await this.db.from("orders").update({ data: final, created_at: createdAt }).eq("id", order.id);
+    if (error) throw error;
+    this.emit();
+    return final;
   }
   async listOrders() {
     const { data, error } = await this.db.from("orders").select("id,data,created_at").order("created_at", { ascending: false });
