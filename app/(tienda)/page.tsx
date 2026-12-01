@@ -22,11 +22,8 @@ export default function Home() {
           src={img.hero}
           alt="Modelo AMOLÍ"
           priority
-          className={img.heroTint ? "opacity-80 mix-blend-luminosity" : ""}
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1c0009] via-[#39000f]/35 to-[#39000f]/25" />
-        <div className="pattern-stars absolute inset-0 opacity-[0.08] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]" />
         <div className="relative z-10 mx-auto w-full max-w-[1500px] px-6 pb-16 pt-32 md:px-12 md:pb-24">
           <Star size={38} className="twinkle" />
           <p className="mt-6 text-[0.7rem] font-medium uppercase tracking-[0.45em] text-oro-claro">Activewear premium · Hecho en Costa Rica</p>
