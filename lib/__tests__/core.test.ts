@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyChanges, planReservation } from "../data/stock";
 import { StockError } from "../data/repository";
 import { colones } from "../format";
-import { remainingForFree, shippingFor, totalsFor } from "../pricing";
+import { shippingFor, totalsFor } from "../pricing";
 import { buildSeedProducts, DEFAULT_SETTINGS } from "../seed";
 import type { Order } from "../types";
 import { buildOrderMessage, cleanPhone, whatsappUrl } from "../whatsapp";
@@ -10,23 +10,29 @@ import { buildOrderMessage, cleanPhone, whatsappUrl } from "../whatsapp";
 const cfg = DEFAULT_SETTINGS.shipping;
 
 describe("pricing", () => {
-  it("cobra ₡2 500 en GAM bajo el umbral", () => {
+  it("cobra ₡2 500 en GAM", () => {
     expect(shippingFor(20000, "gam", cfg)).toBe(2500);
   });
-  it("envío gratis desde ₡35 000", () => {
-    expect(shippingFor(35000, "gam", cfg)).toBe(0);
-    expect(shippingFor(34999, "gam", cfg)).toBe(2500);
-    expect(shippingFor(40000, "resto", cfg)).toBe(0);
+  it("cobra la tarifa por zona sin importar el subtotal", () => {
+    for (const subtotal of [1000, 34999, 35000, 40000, 100000]) {
+      expect(shippingFor(subtotal, "gam", cfg)).toBe(2500);
+      expect(shippingFor(subtotal, "resto", cfg)).toBe(3500);
+    }
+  });
+  it("respeta tarifas personalizadas y ajustes anteriores", () => {
+    const custom = { ...cfg, gamFee: 1800, restoFee: 4000, retiroFee: 500, freeThreshold: 35000 };
+    expect(shippingFor(40000, "gam", custom)).toBe(1800);
+    expect(shippingFor(40000, "resto", custom)).toBe(4000);
+    expect(shippingFor(40000, "retiro", custom)).toBe(500);
   });
   it("retiro usa su tarifa y carrito vacío no cobra", () => {
     expect(shippingFor(10000, "retiro", cfg)).toBe(0);
     expect(shippingFor(0, "gam", cfg)).toBe(0);
   });
-  it("totales y faltante para envío gratis", () => {
-    const t = totalsFor([{ price: 17500, qty: 2 }], "gam", cfg);
-    expect(t).toEqual({ subtotal: 35000, shipping: 0, total: 35000 });
-    expect(remainingForFree(30000, cfg)).toBe(5000);
-    expect(remainingForFree(50000, cfg)).toBe(0);
+  it("incluye la tarifa en el total del pedido", () => {
+    const lines = [{ price: 17500, qty: 2 }];
+    expect(totalsFor(lines, "gam", cfg)).toEqual({ subtotal: 35000, shipping: 2500, total: 37500 });
+    expect(totalsFor(lines, "resto", cfg)).toEqual({ subtotal: 35000, shipping: 3500, total: 38500 });
   });
   it("formatea colones", () => {
     expect(colones(27500)).toMatch(/^₡27.500$|^₡27 500$/);
@@ -88,8 +94,8 @@ describe("whatsapp", () => {
     payment: "sinpe",
     items: [{ productId: "p1", variantId: "v", name: "Set Élan", size: "M", color: "Berry", price: 36500, qty: 1 }],
     subtotal: 36500,
-    shipping: 0,
-    total: 36500,
+    shipping: 2500,
+    total: 39000,
     createdAt: 0,
     stockReserved: true,
   };
@@ -98,7 +104,8 @@ describe("whatsapp", () => {
     expect(m).toContain("AM-0001");
     expect(m).toContain("Set Élan");
     expect(m).toContain("talla M");
-    expect(m).toContain("Envío: ₡0");
+    expect(m).toContain(`Envío: ${colones(2500)}`);
+    expect(m).toContain(colones(39000));
   });
   it("normaliza teléfonos de CR y codifica la URL", () => {
     expect(cleanPhone("8888-1234")).toBe("50688881234");

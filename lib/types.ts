@@ -122,7 +122,6 @@ export interface ShippingSettings {
   gamFee: number;
   restoFee: number;
   retiroFee: number;
-  freeThreshold: number;
 }
 
 /** Imágenes de la portada y secciones: se pueden cambiar desde el panel sin tocar el diseño. */

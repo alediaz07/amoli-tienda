@@ -167,7 +167,7 @@ export const DEFAULT_SETTINGS: Settings = {
   whatsappNumber: "50600000000", // ← reemplazar por el número real en Admin → Ajustes
   instagram: "amoli.cr",
   email: "amoli.cr@outlook.com",
-  shipping: { gamFee: 2500, restoFee: 3500, retiroFee: 0, freeThreshold: 35000 },
+  shipping: { gamFee: 2500, restoFee: 3500, retiroFee: 0 },
   sinpeNumber: "0000-0000",
   sinpeName: "AMOLÍ Sportwear",
   bankAccount: "",
