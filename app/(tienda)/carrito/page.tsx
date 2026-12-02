@@ -177,7 +177,7 @@ export default function CartPage() {
                   ["retiro", "Retiro en punto aliado", "Coordinamos contigo"],
                 ] as [DeliveryMethod, string, string][]
               ).map(([id, t, s]) => (
-                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={colones(totalsFor(lines, id, cfg).shipping)} />
+                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={id === "retiro" ? undefined : colones(totalsFor(lines, id, cfg).shipping)} />
               ))}
             </div>
             {!isPickup && (
