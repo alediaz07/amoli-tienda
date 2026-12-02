@@ -28,7 +28,7 @@ const VIEWS = [
 
 /**
  * «Pasarela»: la modelo gira al arrastrar (o sola). Imágenes de demostración generadas con IA
- * a partir de la hoja de producto del Enterizo Aura; se reemplazan por las fotos reales de la sesión.
+ * a partir de la hoja de producto del Enterizo Siren; se reemplazan por las fotos reales de la sesión.
  */
 export function SpinLook({ product }: { product: Product }) {
   const [i, setI] = useState(0);
