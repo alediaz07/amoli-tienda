@@ -1,7 +1,7 @@
 import type { Category, Product, Settings, SiteImages, Size, Variant } from "./types";
 
 /** Colores de la colección (paleta del BrandKit + rosa de campaña). */
-export const SEED_VERSION = 7;
+export const SEED_VERSION = 8;
 
 export const COLORS = {
   Berry: "#4A0F22",
@@ -52,6 +52,7 @@ const DETAILS = [
 interface Raw {
   n: number;
   name: string;
+  slug?: string;
   category: Category;
   tagline: string;
   description: string;
@@ -86,7 +87,8 @@ const RAW: Raw[] = [
   },
   {
     n: 2,
-    name: "Enterizo Flare",
+    name: "Enterizo Olivia",
+    slug: "enterizo-flare",
     category: "enterizos",
     tagline: "Enterizo con pierna flare y espalda cruzada",
     description:
@@ -105,7 +107,7 @@ const RAW: Raw[] = [
     tagline: "Enterizo corto manga larga con estrella",
     description:
       "Una sola pieza, cero esfuerzo. Manga larga con agujero para el pulgar, short integrado y la estrella AMOLÍ en el pecho. Suave, cómodo y con efecto segunda piel.",
-    price: 29500,
+    price: 27990,
     colors: ["Blanco", "Ciruela", "Vino", "Negro"],
     images: shots("aura", "blanco", 5),
     colorImages: { Blanco: shots("aura", "blanco", 5), Ciruela: shots("aura", "ciruela", 1) },
@@ -113,12 +115,13 @@ const RAW: Raw[] = [
   },
   {
     n: 4,
-    name: "Bolero Halo",
+    name: "Mangas Lux",
+    slug: "bolero-halo",
     category: "accesorios",
     tagline: "Bolero de manga larga con cuello alto",
     description:
       "Bolero de manga larga y cuello alto que se combina con cualquier top o enterizo. Abriga en el estudio y completa tu outfit.",
-    price: 14500,
+    price: 15990,
     colors: ["Amarillo"],
     images: shots("bolero", "amarillo", 5),
   },
@@ -128,7 +131,7 @@ export function buildSeedProducts(): Product[] {
   const now = Date.now();
   return RAW.map((r) => ({
     id: `p${r.n}`,
-    slug: r.name
+    slug: r.slug ?? r.name
       .toLowerCase()
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "")

@@ -6,9 +6,9 @@ export function money(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-/** ₡27 500 */
+/** ₡27.500 */
 export function colones(n: number): string {
-  return `₡${nf.format(money(n)).replace(/[  ]/g, " ")}`;
+  return `₡${nf.formatToParts(money(n)).map((part) => part.type === "group" ? "." : part.value).join("")}`;
 }
 
 export function slugify(s: string): string {

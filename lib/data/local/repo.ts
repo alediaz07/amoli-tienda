@@ -60,9 +60,12 @@ class LocalRepo implements Repo {
             for (const f of fresh) {
               const cur = current.find((c) => c.id === f.id);
               if (!cur) { if (["p11", "p12", "p13", "p14", "p15", "p16", "p17"].includes(f.id)) merged.push(f); continue; }
-              if (!(f.rail || f.model)) continue;
+              // v8: corrige nombres y precios del catálogo de prueba sin alterar stock ni imágenes.
+              const catalogCorrection = (ver?.value ?? 1) < 8 && ["p2", "p3", "p4"].includes(f.id);
+              if (!(f.rail || f.model) && !catalogCorrection) continue;
               merged.push({
                 ...cur,
+                ...(catalogCorrection ? { name: f.name, price: f.price } : {}),
                 rail: cur.rail ?? f.rail,
                 model: cur.model ?? f.model,
                 variants: cur.variants.map((v) => (v.color === "Grape" ? { ...v, colorHex: f.variants.find((x) => x.color === "Grape")?.colorHex ?? v.colorHex } : v)),
