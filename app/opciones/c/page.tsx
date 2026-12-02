@@ -26,7 +26,7 @@ export default function OptionC() {
   const byName = (n: string) => products.find((p) => p.name === n);
   const setElan = byName("Set Élan");
   const rose = byName("Set Rosé");
-  const aura = byName("Enterizo Aura");
+  const aura = byName("Enterizo Siren");
 
   return (
     <div className="bg-white text-bordo">
@@ -76,8 +76,8 @@ export default function OptionC() {
             <p className="text-xs text-white/70">Hecha para cuerpos reales</p>
           </div>
           <Link href={`/producto/${aura?.slug ?? ""}`} className="group relative min-h-[170px] overflow-hidden rounded-[2rem] bg-[#ded6d2]">
-            <Image src="/brand/enterizo.jpg" alt="Enterizo Aura" fill sizes="25vw" className="object-cover object-top transition duration-700 group-hover:scale-105" />
-            <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-[0.7rem] font-extrabold">Enterizo Aura</span>
+            <Image src="/brand/enterizo.jpg" alt="Enterizo Siren" fill sizes="25vw" className="object-cover object-top transition duration-700 group-hover:scale-105" />
+            <span className="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 text-[0.7rem] font-extrabold">Enterizo Siren</span>
           </Link>
         </div>
       </section>
