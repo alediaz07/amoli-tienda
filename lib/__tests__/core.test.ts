@@ -98,7 +98,7 @@ describe("whatsapp", () => {
     expect(m).toContain("AM-0001");
     expect(m).toContain("Set Élan");
     expect(m).toContain("talla M");
-    expect(m).toContain("Gratis");
+    expect(m).toContain("Envío: ₡0");
   });
   it("normaliza teléfonos de CR y codifica la URL", () => {
     expect(cleanPhone("8888-1234")).toBe("50688881234");

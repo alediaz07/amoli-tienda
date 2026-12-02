@@ -173,7 +173,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bankAccount: "",
   promoBanner: {
     enabled: true,
-    text: "Envío gratis en compras desde ₡35 000 · Cambio de talla gratis en 7 días",
+    text: "Cambio de talla gratis en 7 días",
   },
   siteImages: DEFAULT_SITE_IMAGES,
   returnPolicy:

@@ -32,7 +32,7 @@ export default function OptionC() {
     <div className="bg-white text-bordo">
       {/* TOP BAR */}
       <div className="flex items-center justify-center gap-6 px-4 py-2 text-[0.72rem] font-semibold" style={{ background: PINK }}>
-        <span className="flex items-center gap-1.5"><IconTruck width={16} height={16} /> Envío gratis desde {colones(settings.shipping.freeThreshold)}</span>
+        <span className="flex items-center gap-1.5"><IconTruck width={16} height={16} /> Envíos a todo el país</span>
         <span className="hidden items-center gap-1.5 sm:flex"><IconSwap width={16} height={16} /> Cambio de talla gratis</span>
       </div>
       <header className="sticky top-0 z-40 border-b border-bordo/10 bg-white/95 backdrop-blur">
@@ -120,7 +120,7 @@ export default function OptionC() {
         <div className="mt-8 space-y-3">
           {[
             ["¿Cómo sé mi talla?", "Tenemos una guía con medidas de busto, cintura y cadera. Si estás entre dos tallas, elige la mayor. Y tu primer cambio es gratis."],
-            ["¿Cuánto tarda el envío?", `GAM: 1–2 días hábiles (${colones(settings.shipping.gamFee)}). Resto del país: 3–5 días (${colones(settings.shipping.restoFee)}). Gratis desde ${colones(settings.shipping.freeThreshold)}.`],
+            ["¿Cuánto tarda el envío?", `GAM: 1–2 días hábiles (${colones(settings.shipping.gamFee)}). Resto del país: 3–5 días (${colones(settings.shipping.restoFee)}).`],
             ["¿Cómo pago?", "Por SINPE Móvil, transferencia o contra entrega en el GAM. Te damos los datos por WhatsApp al confirmar."],
             ["¿Puedo cambiar mi pedido?", "Sí, cambio de talla gratis durante 7 días con la prenda sin usar y con etiquetas."],
           ].map(([q, a]) => (

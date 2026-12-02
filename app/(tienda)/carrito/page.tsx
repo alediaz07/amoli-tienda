@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { CartLines, FreeShippingBar } from "@/components/CartDrawer";
+import { CartLines } from "@/components/CartDrawer";
 import { IconWhatsApp } from "@/components/ui";
 import { StockError } from "@/lib/data/repository";
 import { colones } from "@/lib/format";
@@ -51,7 +51,7 @@ const EMPTY: FormState = {
 };
 
 export default function CartPage() {
-  const { lines, subtotal, clear } = useCart();
+  const { lines, clear } = useCart();
   const { settings, repo } = useData();
   const router = useRouter();
   const [f, setF] = useState<FormState>(EMPTY);
@@ -153,7 +153,6 @@ export default function CartPage() {
             <div className="mt-4 rounded-2xl bg-papel px-4 md:px-5">
               <CartLines />
             </div>
-            <div className="mt-4"><FreeShippingBar subtotal={subtotal} /></div>
           </section>
 
           <section>
@@ -178,7 +177,7 @@ export default function CartPage() {
                   ["retiro", "Retiro en punto aliado", "Coordinamos contigo"],
                 ] as [DeliveryMethod, string, string][]
               ).map(([id, t, s]) => (
-                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={colones(totalsFor(lines, id, cfg).shipping)} free={totalsFor(lines, id, cfg).shipping === 0} />
+                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={colones(totalsFor(lines, id, cfg).shipping)} />
               ))}
             </div>
             {!isPickup && (
@@ -224,7 +223,7 @@ export default function CartPage() {
             <h2 className="font-display text-3xl text-bordo">Resumen</h2>
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between"><dt className="text-beige">Subtotal</dt><dd>{colones(totals.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-beige">Envío</dt><dd>{totals.shipping === 0 ? <span className="font-medium text-ok">Gratis</span> : colones(totals.shipping)}</dd></div>
+              <div className="flex justify-between"><dt className="text-beige">Envío</dt><dd>{colones(totals.shipping)}</dd></div>
               <div className="hairline-metal" />
               <div className="flex items-baseline justify-between text-lg"><dt className="font-semibold text-bordo">Total</dt><dd className="font-semibold text-bordo">{colones(totals.total)}</dd></div>
             </dl>
@@ -262,7 +261,7 @@ function Field({ label, error, children, className = "" }: { label: string; erro
   );
 }
 
-function Radio({ checked, onChange, title, sub, price, free }: { checked: boolean; onChange: () => void; title: string; sub: string; price?: string; free?: boolean }) {
+function Radio({ checked, onChange, title, sub, price }: { checked: boolean; onChange: () => void; title: string; sub: string; price?: string }) {
   return (
     <button type="button" role="radio" aria-checked={checked} onClick={onChange} className={`rounded-2xl border p-4 text-left transition ${checked ? "border-bordo bg-bordo/[0.04] ring-1 ring-bordo" : "border-linea bg-papel hover:border-bordo/50"}`}>
       <span className="flex items-center justify-between gap-2">
@@ -272,7 +271,7 @@ function Radio({ checked, onChange, title, sub, price, free }: { checked: boolea
         </span>
       </span>
       <span className="mt-1 block text-[0.78rem] text-beige">{sub}</span>
-      {price && <span className={`mt-2 block text-[0.8rem] font-medium ${free ? "text-ok" : "text-bordo"}`}>{free ? "Envío gratis" : price}</span>}
+      {price && <span className="mt-2 block text-[0.8rem] font-medium text-bordo">{price}</span>}
     </button>
   );
 }

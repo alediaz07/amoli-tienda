@@ -34,7 +34,7 @@ export default function Home() {
           </h1>
           <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
             <a href="#coleccion" className="btn btn-metal">Ver la colección</a>
-            <span className="text-[0.72rem] uppercase tracking-[0.25em] text-white/60">Tallas XS–XL · Envío gratis desde {colones(settings.shipping.freeThreshold)}</span>
+            <span className="text-[0.72rem] uppercase tracking-[0.25em] text-white/60">Tallas XS–XL</span>
           </div>
         </div>
       </section>
@@ -84,7 +84,7 @@ export default function Home() {
       <section className="mx-auto grid max-w-[1500px] divide-y divide-white/10 px-6 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-12">
         {[
           ["XS — XL", "Tallas para cuerpos reales"],
-          [colones(settings.shipping.freeThreshold), "Envío gratis desde"],
+          ["Costa Rica", "Envíos a todo el país"],
           ["7 días", "Primer cambio de talla gratis"],
         ].map(([n, t]) => (
           <div key={t} className="py-14 text-center">
@@ -121,7 +121,7 @@ export default function Home() {
         <div className="mt-10 space-y-3">
           {[
             ["¿Cómo sé mi talla?", "Tenemos una guía con medidas de busto, cintura y cadera. Si estás entre dos tallas, elige la mayor. Y tu primer cambio es gratis."],
-            ["¿Cuánto tarda el envío?", `GAM: 1–2 días hábiles (${colones(settings.shipping.gamFee)}). Resto del país: 3–5 días (${colones(settings.shipping.restoFee)}). Gratis desde ${colones(settings.shipping.freeThreshold)}.`],
+            ["¿Cuánto tarda el envío?", `GAM: 1–2 días hábiles (${colones(settings.shipping.gamFee)}). Resto del país: 3–5 días (${colones(settings.shipping.restoFee)}).`],
             ["¿Cómo pago?", "Por SINPE Móvil, transferencia o contra entrega en el GAM. Te damos los datos por WhatsApp al confirmar."],
             ["¿Puedo cambiar mi pedido?", "Sí: cambio de talla gratis durante 7 días, con la prenda sin usar y con etiquetas."],
           ].map(([q, a]) => (

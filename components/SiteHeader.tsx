@@ -35,12 +35,13 @@ export function SiteHeader() {
   }, []);
 
   const transparent = overlay && !scrolled;
+  const promoText = settings.promoBanner.text.split(/\s*[·•|;\n]\s*/).filter((part) => !/(?:env[ií]os?\s+(?:gratis|gratuitos?|sin costo)|(?:gratis|gratuitos?)\s+(?:el\s+)?env[ií]o|free shipping)/i.test(part)).join(" · ").trim();
 
   return (
     <>
-      {settings.promoBanner.enabled && (
+      {settings.promoBanner.enabled && promoText && (
         <div className="bg-[#1c0009] px-4 py-2 text-center text-[0.66rem] font-medium uppercase tracking-[0.22em] text-oro-claro">
-          {settings.promoBanner.text}
+          {promoText}
         </div>
       )}
       <header

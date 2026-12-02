@@ -35,7 +35,7 @@ export function buildOrderMessage(order: Order, brand = "AMOLÍ"): string {
   lines.push("");
   lines.push(`Subtotal: ${colones(order.subtotal)}`);
   lines.push(
-    `Envío: ${order.shipping === 0 ? "Gratis" : colones(order.shipping)}`,
+    `Envío: ${colones(order.shipping)}`,
   );
   lines.push(`*Total: ${colones(order.total)}*`);
   lines.push("");

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { OptionSwitcher } from "@/components/OptionSwitcher";
 import { ProductCard, ProductGridSkeleton } from "@/components/ProductCard";
 import { IconInstagram, IconRuler, IconSwap, IconTruck, Star } from "@/components/ui";
-import { colones } from "@/lib/format";
 import { useData } from "@/lib/state/data";
 
 const CATS = [
@@ -41,7 +40,7 @@ export default function VersionA() {
               <Link href="/tienda?cat=sets" className="btn btn-outline">Ver sets</Link>
             </div>
             <p className="rise rise-3 mt-8 flex items-center gap-2 text-[0.8rem] text-beige">
-              <IconTruck width={18} height={18} /> Envío gratis desde {colones(settings.shipping.freeThreshold)}
+              <IconTruck width={18} height={18} /> Envíos a todo el país
             </p>
           </div>
           <div className="relative order-1 h-[58vw] min-h-[300px] md:order-2 md:h-auto">
@@ -55,7 +54,7 @@ export default function VersionA() {
       <section className="border-y border-linea bg-crema">
         <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-y-6 px-6 py-8 md:grid-cols-4 md:px-8">
           {[
-            [IconTruck, "Envíos a todo el país", `Gratis desde ${colones(settings.shipping.freeThreshold)}`],
+            [IconTruck, "Envíos a todo el país", "Entrega según tu ubicación"],
             [IconSwap, "Cambio de talla gratis", "Durante 7 días"],
             [IconRuler, "Tallas para todas", "De XS a XL, con guía clara"],
             [Star, "Hecho en Costa Rica", "Calidad premium y accesible"],

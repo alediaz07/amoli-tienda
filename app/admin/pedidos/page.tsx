@@ -157,7 +157,7 @@ function OrderDetail({ order, onClose, onChange, onNote }: { order: Order; onClo
             </ul>
             <dl className="mt-3 space-y-1 border-t border-linea pt-3 text-sm">
               <div className="flex justify-between"><dt className="text-beige">Subtotal</dt><dd>{colones(order.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt className="text-beige">Envío</dt><dd>{order.shipping ? colones(order.shipping) : "Gratis"}</dd></div>
+              <div className="flex justify-between"><dt className="text-beige">Envío</dt><dd>{colones(order.shipping)}</dd></div>
               <div className="flex justify-between text-base font-semibold text-bordo"><dt>Total</dt><dd>{colones(order.total)}</dd></div>
             </dl>
           </Card>

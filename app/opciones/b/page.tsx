@@ -16,7 +16,7 @@ import { CATEGORIES } from "@/lib/types";
 const NIGHT = "#1c0009";
 
 export default function OptionB() {
-  const { products, settings } = useData();
+  const { products } = useData();
   const { count, setOpen } = useCart();
   const list = products.filter((p) => p.active).slice(0, 8);
 
@@ -118,7 +118,7 @@ export default function OptionB() {
       <section className="mx-auto grid max-w-[1500px] divide-y divide-white/10 px-6 md:grid-cols-3 md:divide-x md:divide-y-0 md:px-12">
         {[
           ["XS — XL", "Tallas para cuerpos reales"],
-          [colones(settings.shipping.freeThreshold), "Envío gratis desde"],
+          ["Costa Rica", "Envíos a todo el país"],
           ["7 días", "Primer cambio de talla gratis"],
         ].map(([n, t]) => (
           <div key={t} className="py-14 text-center">

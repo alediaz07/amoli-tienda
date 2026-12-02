@@ -209,7 +209,7 @@ export default function ProductPage() {
           </a>
 
           <ul className="mt-7 space-y-3 rounded-2xl bg-arena/50 p-5 text-sm text-bordo">
-            <li className="flex items-center gap-3"><IconTruck width={20} height={20} className="text-oro-oscuro" /> Envío gratis desde {colones(settings.shipping.freeThreshold)}</li>
+            <li className="flex items-center gap-3"><IconTruck width={20} height={20} className="text-oro-oscuro" /> Envíos a todo el país</li>
             <li className="flex items-center gap-3"><IconSwap width={20} height={20} className="text-oro-oscuro" /> Primer cambio de talla gratis (7 días)</li>
           </ul>
 

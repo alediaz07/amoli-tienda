@@ -3,33 +3,9 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { colones } from "@/lib/format";
-import { remainingForFree } from "@/lib/pricing";
 import { useCart } from "@/lib/state/cart";
-import { useData } from "@/lib/state/data";
 import { ProductImage } from "./ProductImage";
 import { IconClose, IconMinus, IconPlus, IconTrash } from "./ui";
-
-export function FreeShippingBar({ subtotal }: { subtotal: number }) {
-  const { settings } = useData();
-  const cfg = settings.shipping;
-  const left = remainingForFree(subtotal, cfg);
-  const pct = Math.min(100, (subtotal / cfg.freeThreshold) * 100);
-  if (subtotal <= 0) return null;
-  return (
-    <div className="rounded-xl bg-arena/70 p-3">
-      <p className="text-[0.8rem] text-bordo">
-        {left === 0 ? (
-          <>🎉 <strong>¡Tienes envío gratis!</strong></>
-        ) : (
-          <>Te faltan <strong>{colones(left)}</strong> para envío gratis</>
-        )}
-      </p>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white">
-        <div className="bg-metal h-full rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
 
 export function CartLines({ compact = false }: { compact?: boolean }) {
   const { lines, setQty, remove } = useCart();
@@ -107,7 +83,6 @@ export function CartDrawer() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-5">
-              <div className="pt-4"><FreeShippingBar subtotal={subtotal} /></div>
               <CartLines compact />
             </div>
             <div className="space-y-3 border-t border-linea bg-papel px-5 py-4">

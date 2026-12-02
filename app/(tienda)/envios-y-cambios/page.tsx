@@ -29,14 +29,13 @@ export default function ShippingPage() {
           {[
             ["Gran Área Metropolitana", "1–2 días hábiles", colones(s.gamFee)],
             ["Resto del país", "3–5 días hábiles", colones(s.restoFee)],
-            ["Retiro en punto aliado", "A coordinar", s.retiroFee === 0 ? "Gratis" : colones(s.retiroFee)],
+            ["Retiro en punto aliado", "A coordinar", colones(s.retiroFee)],
           ].map(([a, b, c], i) => (
             <div key={a} className={`grid grid-cols-3 gap-2 px-4 py-3.5 ${i % 2 ? "bg-arena/40" : "bg-papel"}`}>
               <span className="font-medium text-bordo">{a}</span><span className="text-beige">{b}</span><span className="text-right text-bordo">{c}</span>
             </div>
           ))}
         </div>
-        <p className="mt-4 rounded-xl bg-arena/60 p-4 text-sm text-bordo">🎁 <strong>Envío gratis</strong> en compras desde {colones(s.freeThreshold)}.</p>
       </section>
 
       <section className="mt-12">

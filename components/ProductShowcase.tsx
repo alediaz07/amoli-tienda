@@ -153,7 +153,7 @@ export function ProductShowcase({ products }: { products: Product[] }) {
         <div className="flex w-max animate-[marquee_26s_linear_infinite] gap-10 whitespace-nowrap text-[0.7rem] font-medium uppercase tracking-[0.35em]">
           {[0, 1].map((k) => (
             <div key={k} className="flex gap-10">
-              {["Nueva colección", "Envío gratis desde ₡35 000", "Cambio de talla gratis", "Hecho en Costa Rica", "Made to empower"].map((t) => (
+              {["Nueva colección", "Envíos a todo el país", "Cambio de talla gratis", "Hecho en Costa Rica", "Made to empower"].map((t) => (
                 <span key={t} className="flex items-center gap-10">{t} <Star size={14} /></span>
               ))}
             </div>
