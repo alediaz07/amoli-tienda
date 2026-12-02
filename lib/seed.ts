@@ -1,7 +1,7 @@
 import type { Category, Product, Settings, SiteImages, Size, Variant } from "./types";
 
 /** Colores de la colección (paleta del BrandKit + rosa de campaña). */
-export const SEED_VERSION = 8;
+export const SEED_VERSION = 9;
 
 export const COLORS = {
   Berry: "#4A0F22",
@@ -102,7 +102,8 @@ const RAW: Raw[] = [
   },
   {
     n: 3,
-    name: "Enterizo Aura",
+    name: "Enterizo Siren",
+    slug: "enterizo-aura",
     category: "enterizos",
     tagline: "Enterizo corto manga larga con estrella",
     description:
