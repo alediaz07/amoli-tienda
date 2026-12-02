@@ -48,7 +48,7 @@ describe("catalogo", () => {
     const products = buildSeedProducts();
     for (const [id, name, price, display] of [
       ["p2", "Enterizo Olivia", 38500, "₡38.500"],
-      ["p3", "Enterizo Aura", 27990, "₡27.990"],
+      ["p3", "Enterizo Siren", 27990, "₡27.990"],
       ["p4", "Mangas Lux", 15990, "₡15.990"],
     ] as const) {
       const product = products.find((p) => p.id === id);
