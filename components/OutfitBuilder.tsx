@@ -8,7 +8,7 @@ import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
 import { Star } from "./ui";
 
-/** Vuelta completa de la modelo (5 fotos IA + 3 reflejadas) para el Enterizo Aura. */
+/** Vuelta completa de la modelo (5 fotos IA + 3 reflejadas) para el Enterizo Siren. */
 const SPIN: { n: string; flip?: boolean; label: string }[] = [
   { n: "front", label: "Frente" }, { n: "tq-front", label: "Tres cuartos" }, { n: "profile", label: "Perfil" },
   { n: "tq-back", label: "Espalda 3/4" }, { n: "back", label: "Espalda" },
@@ -142,7 +142,7 @@ export function OutfitBuilder({ products }: { products: Product[] }) {
           <div className="order-2 space-y-6 lg:order-1">
             {view === "360" && spinProduct && (
               <fieldset>
-                <legend className="mb-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.2em]">Enterizo Aura</legend>
+                <legend className="mb-2.5 text-[0.7rem] font-semibold uppercase tracking-[0.2em]">Enterizo Siren</legend>
                 <div className="flex items-center gap-2" role="group" aria-label="Color del enterizo">
                   {SPIN_COLORS.map((c) => {
                     const hex = spinProduct.variants.find((v) => v.color === c)?.colorHex ?? "#ccc";
@@ -231,7 +231,7 @@ export function OutfitBuilder({ products }: { products: Product[] }) {
                   onKeyDown={(e) => { if (e.key === "ArrowRight") setSpinI((i) => (i + 1) % SPIN.length); if (e.key === "ArrowLeft") setSpinI((i) => (i + SPIN.length - 1) % SPIN.length); }}
                   tabIndex={0}
                   role="img"
-                  aria-label={`Enterizo Aura ${spinColor}, vista ${SPIN[spinI].label.toLowerCase()}. Arrastra para girar.`}
+                  aria-label={`Enterizo Siren ${spinColor}, vista ${SPIN[spinI].label.toLowerCase()}. Arrastra para girar.`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img key={`${spinColor}-${spinI}`} src={spinSrc(SPIN[spinI].n, spinColor)} alt="" draggable={false} className="fade absolute inset-0 h-full w-full object-cover" style={{ transform: SPIN[spinI].flip ? "scaleX(-1)" : undefined, animationDuration: "0.3s" }} />
@@ -262,7 +262,7 @@ export function OutfitBuilder({ products }: { products: Product[] }) {
               )}
               <Star size={22} className="twinkle absolute -left-[8%] top-[10%]" />
             </div>
-            <p className="max-w-xs text-center text-[0.72rem] leading-relaxed text-bordo/55">{view === "360" ? "Modelo realista que gira, generada con IA como demostración. Por ahora solo el Enterizo Aura gira; las combinaciones se arman en «Armar outfit»." : "Elige cada prenda. Para ver una prenda desde todos los ángulos, usa «Modelo 360°»."}</p>
+            <p className="max-w-xs text-center text-[0.72rem] leading-relaxed text-bordo/55">{view === "360" ? "Modelo realista que gira, generada con IA como demostración. Por ahora solo el Enterizo Siren gira; las combinaciones se arman en «Armar outfit»." : "Elige cada prenda. Para ver una prenda desde todos los ángulos, usa «Modelo 360°»."}</p>
           </div>
 
           {/* Resumen */}
