@@ -27,7 +27,7 @@ export default function Home() {
         <div className="relative z-10 mx-auto w-full max-w-[1500px] px-6 pb-16 pt-32 md:px-12 md:pb-24">
           <Star size={38} className="twinkle" />
           <p className="mt-6 text-[0.7rem] font-medium uppercase tracking-[0.45em] text-oro-claro">Activewear premium · Hecho en Costa Rica</p>
-          <h1 className="mt-5 text-[clamp(3rem,11vw,10rem)] font-light uppercase leading-[0.88] tracking-[-0.02em]">
+          <h1 className="mt-5 text-[clamp(2rem,7.5vw,7rem)] font-light uppercase leading-[0.88] tracking-[-0.02em]">
             Move with
             <br />
             <span className="font-display text-metal font-semibold normal-case tracking-normal">Elegance.</span>
