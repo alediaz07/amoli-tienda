@@ -9,82 +9,46 @@ import { IconChevron, Star } from "./ui";
 
 const STAGE = "#f4efea";
 
-/** Vuelta completa: 5 fotos reales (IA) + las 3 del otro lado reflejadas. */
-const FRAMES: { src: string; flip?: boolean; label: string }[] = [
-  { src: "/brand/spin/front.webp", label: "Frente" },
-  { src: "/brand/spin/tq-front.webp", label: "Tres cuartos" },
-  { src: "/brand/spin/profile.webp", label: "Perfil" },
-  { src: "/brand/spin/tq-back.webp", label: "Tres cuartos espalda" },
-  { src: "/brand/spin/back.webp", label: "Espalda" },
-  { src: "/brand/spin/tq-back.webp", flip: true, label: "Tres cuartos espalda" },
-  { src: "/brand/spin/profile.webp", flip: true, label: "Perfil" },
-  { src: "/brand/spin/tq-front.webp", flip: true, label: "Tres cuartos" },
-];
-const VIEWS = [
-  { label: "Frente", i: 0 },
-  { label: "Perfil", i: 2 },
-  { label: "Espalda", i: 4 },
+// Fotos de la sesión: 3682, 3681 y 3680, en ese orden.
+const FRAMES = [
+  { src: "/brand/spin/siren/front.webp", label: "Frente" },
+  { src: "/brand/spin/siren/angled-front.webp", label: "Frente ladeado" },
+  { src: "/brand/spin/siren/angled-back.webp", label: "Espalda en tres cuartos" },
 ];
 
-/**
- * «Pasarela»: la modelo gira al arrastrar (o sola). Imágenes de demostración generadas con IA
- * a partir de la hoja de producto del Enterizo Siren; se reemplazan por las fotos reales de la sesión.
- */
 export function SpinLook({ product }: { product: Product }) {
   const [i, setI] = useState(0);
-  const [prev, setPrev] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(true);
   const [panel, setPanel] = useState(false);
-  const drag = useRef<{ x: number; acc: number; moved: boolean } | null>(null);
-  const holdUntil = useRef(0);
-  const n = FRAMES.length;
+  const drag = useRef<{ pointerId: number; x: number; acc: number } | null>(null);
 
-  const go = (to: number) => {
-    setI((cur) => {
-      const next = ((to % n) + n) % n;
-      if (next !== cur) {
-        setPrev(cur);
-        setTimeout(() => setPrev((p) => (p === cur ? null : p)), 380);
-      }
-      return next;
-    });
+  const step = (direction: number) => {
+    setI((cur) => Math.max(0, Math.min(FRAMES.length - 1, cur + direction)));
   };
 
-  // Precarga
   useEffect(() => {
-    FRAMES.forEach((f) => { const im = new Image(); im.src = f.src; });
+    FRAMES.slice(1).forEach(({ src }) => { const image = new Image(); image.src = src; });
   }, []);
-
-  // Giro automático (no si el usuario prefiere menos movimiento)
-  useEffect(() => {
-    if (!playing || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => {
-      if (!drag.current && performance.now() > holdUntil.current) setI((cur) => {
-        const next = (cur + 1) % n;
-        setPrev(cur);
-        setTimeout(() => setPrev((p) => (p === cur ? null : p)), 380);
-        return next;
-      });
-    }, 1150);
-    return () => clearInterval(t);
-  }, [playing, n]);
 
   const colors = useMemo(() => Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()), [product]);
 
-  const onDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, acc: 0, moved: false }; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); };
-  const onMove = (e: React.PointerEvent) => {
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    drag.current = { pointerId: e.pointerId, x: e.clientX, acc: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
+    if (!d || d.pointerId !== e.pointerId) return;
+    d.acc += e.clientX - d.x;
     d.x = e.clientX;
-    d.acc += dx;
-    if (Math.abs(d.acc) > 48) {
-      d.moved = true;
-      go(i + (d.acc < 0 ? 1 : -1));
+    if (Math.abs(d.acc) >= 48) {
+      step(d.acc < 0 ? 1 : -1);
       d.acc = 0;
     }
   };
-  const onUp = () => { drag.current = null; holdUntil.current = performance.now() + 2500; };
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.pointerId === e.pointerId) drag.current = null;
+  };
 
   const cur = FRAMES[i];
 
@@ -97,7 +61,7 @@ export function SpinLook({ product }: { product: Product }) {
             {product.name}
           </h2>
           <p className="mt-4 max-w-sm text-[0.95rem] leading-relaxed text-bordo/70">
-            Míralo desde todos los ángulos. Arrastra la imagen para girarla o deja que desfile sola.
+            Explora tres vistas del enterizo. Desliza la foto o elige un ángulo.
           </p>
           <p className="mt-4 text-2xl font-semibold">
             {colones(product.price)}
@@ -111,12 +75,10 @@ export function SpinLook({ product }: { product: Product }) {
             <Link href={`/producto/${product.slug}`} className="btn btn-outline">Ver detalle</Link>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em]">
-            {VIEWS.map((v) => (
-              <button key={v.label} onClick={() => { go(v.i); setPlaying(false); }} className={`rounded-full border px-4 py-2 transition ${cur.label === v.label ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo hover:border-bordo"}`}>{v.label}</button>
+            {FRAMES.map(({ label }, index) => (
+              <button key={label} type="button" onClick={() => setI(index)} aria-pressed={i === index} className={`rounded-full border px-4 py-2 transition ${i === index ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo hover:border-bordo"}`}>{label}</button>
             ))}
-            <button onClick={() => setPlaying((p) => !p)} aria-pressed={playing} className={`rounded-full border px-4 py-2 transition ${playing ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo"}`}>{playing ? "Pasarela ▶" : "Pasarela ❚❚"}</button>
           </div>
-          <p className="mt-6 max-w-sm text-[0.7rem] leading-relaxed text-bordo/50">Imágenes de demostración generadas con inteligencia artificial a partir del producto real. Se reemplazan por las fotos de la sesión.</p>
         </div>
 
         <div className="order-1 md:order-2">
@@ -126,20 +88,22 @@ export function SpinLook({ product }: { product: Product }) {
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            onKeyDown={(e) => { if (e.key === "ArrowRight") go(i + 1); if (e.key === "ArrowLeft") go(i - 1); }}
+            onLostPointerCapture={onUp}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              e.preventDefault();
+              step(e.key === "ArrowRight" ? 1 : -1);
+            }}
             tabIndex={0}
-            role="img"
-            aria-label={`${product.name}, vista ${cur.label.toLowerCase()}. Arrastra para girar.`}
+            role="group"
+            aria-label="Vistas del enterizo. Desliza o usa las flechas del teclado."
           >
             {/* eslint-disable @next/next/no-img-element */}
-            {prev !== null && (
-              <img src={FRAMES[prev].src} alt="" aria-hidden draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ transform: FRAMES[prev].flip ? "scaleX(-1)" : undefined }} />
-            )}
-            <img key={i} src={cur.src} alt="" draggable={false} className="fade absolute inset-0 h-full w-full object-cover" style={{ transform: cur.flip ? "scaleX(-1)" : undefined, animationDuration: "0.35s" }} />
+            <img key={i} src={cur.src} alt={`${product.name}: ${cur.label.toLowerCase()}`} draggable={false} width={900} height={1125} className="absolute inset-0 h-full w-full object-cover" />
             {/* eslint-enable @next/next/no-img-element */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-bordo/55 to-transparent px-5 pb-4 pt-12 text-white">
               <span className="text-[0.66rem] font-semibold uppercase tracking-[0.22em]">{cur.label}</span>
-              <span className="flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-white/80"><IconChevron className="rotate-180" width={14} height={14} /> arrastra <IconChevron width={14} height={14} /></span>
+              <span className="flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-white/80"><IconChevron className="rotate-180" width={14} height={14} /> desliza <IconChevron width={14} height={14} /></span>
             </div>
             <Star size={22} className="twinkle pointer-events-none absolute right-5 top-5" />
           </div>
