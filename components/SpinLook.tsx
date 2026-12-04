@@ -8,6 +8,7 @@ import { AvailabilityPanel } from "./AvailabilityPanel";
 import { IconChevron, Star } from "./ui";
 
 const STAGE = "#f4efea";
+const AUTO_ADVANCE_MS = 3000;
 
 // Fotos de la sesión: 3682, 3681 y 3680, en ese orden.
 const FRAMES = [
@@ -19,6 +20,7 @@ const FRAMES = [
 export function SpinLook({ product }: { product: Product }) {
   const [i, setI] = useState(0);
   const [panel, setPanel] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
   const drag = useRef<{ pointerId: number; x: number; acc: number } | null>(null);
 
   const step = (direction: number) => {
@@ -28,6 +30,15 @@ export function SpinLook({ product }: { product: Product }) {
   useEffect(() => {
     FRAMES.slice(1).forEach(({ src }) => { const image = new Image(); image.src = src; });
   }, []);
+
+  useEffect(() => {
+    if (!autoPlay || panel) return;
+    const timer = window.setInterval(() => {
+      if (drag.current || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      setI((cur) => (cur + 1) % FRAMES.length);
+    }, AUTO_ADVANCE_MS);
+    return () => window.clearInterval(timer);
+  }, [autoPlay, panel, i]);
 
   const colors = useMemo(() => Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()), [product]);
 
@@ -61,7 +72,7 @@ export function SpinLook({ product }: { product: Product }) {
             {product.name}
           </h2>
           <p className="mt-4 max-w-sm text-[0.95rem] leading-relaxed text-bordo/70">
-            Explora tres vistas del enterizo. Desliza la foto o elige un ángulo.
+            Explora tres vistas del enterizo en movimiento. Desliza la foto o elige un ángulo.
           </p>
           <p className="mt-4 text-2xl font-semibold">
             {colones(product.price)}
@@ -109,6 +120,15 @@ export function SpinLook({ product }: { product: Product }) {
           </div>
           <div className="mx-auto mt-4 flex max-w-[560px] justify-center gap-1.5" aria-hidden>
             {FRAMES.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "bg-metal w-6" : "w-1.5 bg-bordo/25"}`} />)}
+          </div>
+          <div className="mt-3 text-center">
+            <button
+              type="button"
+              onClick={() => setAutoPlay((playing) => !playing)}
+              className="rounded-full px-3 py-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bordo/70 hover:text-bordo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordo"
+            >
+              {autoPlay ? "Pausar giro automático" : "Reanudar giro automático"}
+            </button>
           </div>
         </div>
       </div>
