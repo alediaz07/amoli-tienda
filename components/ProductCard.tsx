@@ -16,7 +16,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
   const second = product.images[1];
   return (
-    <Link href={`/producto/${product.slug}`} className="group block" aria-label={`${product.name}, ${colones(product.price)}`}>
+    <Link href={`/producto/${product.slug}`} className="group block min-w-0" aria-label={`${product.name}, ${colones(product.price)}`}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-arena">
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
           <ProductImage src={product.images[0]} alt={product.name} priority={priority} />
@@ -26,21 +26,21 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             <ProductImage src={second} alt="" />
           </div>
         )}
-        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {product.isNew && <span className="rounded-full bg-bordo px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
-          {status === "ultimas" && <span className="rounded-full bg-papel/95 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-oro-oscuro">Últimas unidades</span>}
-          {status === "agotado" && <span className="rounded-full bg-tinta/85 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-white">Agotado</span>}
+        <div className="absolute inset-x-2 top-2 flex sm:inset-x-3 sm:top-3 flex-col items-start gap-1.5">
+          {product.isNew && <span className="rounded-full bg-bordo px-2 py-1 text-[0.58rem] sm:px-3 sm:text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
+          {status === "ultimas" && <span className="rounded-full bg-papel/95 px-2 py-1 text-[0.58rem] sm:px-3 sm:text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-oro-oscuro">Últimas unidades</span>}
+          {status === "agotado" && <span className="rounded-full bg-tinta/85 px-2 py-1 text-[0.58rem] sm:px-3 sm:text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-white">Agotado</span>}
         </div>
         {status === "agotado" && <div className="absolute inset-0 bg-papel/40" />}
       </div>
       <div className="mt-3 px-1">
-        <h3 className="text-[0.95rem] font-medium leading-snug text-bordo">{product.name}</h3>
+        <h3 className="break-words text-[0.9rem] font-medium leading-snug sm:text-[0.95rem] text-bordo">{product.name}</h3>
         <p className="mt-0.5 line-clamp-1 text-[0.8rem] text-beige">{product.tagline}</p>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="text-[0.95rem]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-[0.95rem]">
             <span className="font-semibold text-bordo">{colones(product.price)}</span>
             {product.compareAt && (
-              <span className="ml-2 text-[0.8rem] text-beige line-through">{colones(product.compareAt)}</span>
+              <span className="text-[0.8rem] text-beige line-through">{colones(product.compareAt)}</span>
             )}
           </p>
           <div className="flex -space-x-1" aria-label={`${colors.length} colores`}>

@@ -141,7 +141,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
           <h2 className="font-display text-3xl text-bordo">{initial ? "Editar producto" : "Nuevo producto"}</h2>
           <button onClick={onClose} aria-label="Cerrar" className="-mr-2 p-2 text-bordo"><IconClose /></button>
         </div>
-        <div className="flex-1 space-y-6 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="grid gap-4 md:grid-cols-2">
             <L label="Nombre"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></L>
             <L label="Categoría">
@@ -232,7 +232,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                     <input className="field" placeholder="Nombre del color" value={c.name} disabled={!!initial?.variants.some((v) => v.color === c.name)} onChange={(e) => setColors((a) => a.map((x, k) => k === ci ? { ...x, name: e.target.value } : x))} />
                     <button type="button" aria-label="Quitar color" onClick={() => setColors((a) => a.filter((_, k) => k !== ci))} className="p-2 text-beige hover:text-error"><IconTrash width={18} height={18} /></button>
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {sizes.map((s) => {
                       const key = `${c.name}|${s}`;
                       return (
@@ -250,7 +250,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
           </div>
           {err && <p className="err" role="alert">{err}</p>}
         </div>
-        <div className="flex items-center gap-3 border-t border-linea bg-papel px-5 py-4">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-linea bg-papel px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:px-5">
           {onDelete && <button type="button" onClick={onDelete} className="btn btn-sm border border-error/40 text-error hover:bg-error/5">Eliminar</button>}
           <button type="button" onClick={onClose} className="btn btn-outline ml-auto">Cancelar</button>
           <button type="button" onClick={save} className="btn btn-primary">Guardar</button>

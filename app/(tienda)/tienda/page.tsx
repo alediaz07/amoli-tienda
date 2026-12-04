@@ -35,7 +35,7 @@ function Catalog() {
   const setCat = (c: string) => router.replace(c === "todo" ? "/tienda" : `/tienda?cat=${c}`, { scroll: false });
 
   return (
-    <div className="mx-auto max-w-7xl px-6 pb-8 pt-10 md:px-8 md:pt-16">
+    <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 pt-10 md:px-8 md:pt-16">
       <div className="text-center">
         <p className="eyebrow">Tienda</p>
         <h1 className="font-display mt-3 text-5xl text-bordo md:text-6xl">{title}</h1>
@@ -43,7 +43,7 @@ function Catalog() {
       </div>
 
       {/* Categorías */}
-      <nav className="no-scrollbar -mx-6 mt-10 flex gap-2 overflow-x-auto px-6 md:mx-0 md:justify-center md:px-0" aria-label="Categorías">
+      <nav className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 md:mx-0 md:justify-center md:px-0" aria-label="Categorías">
         {[{ id: "todo", label: "Todo" }, ...CATEGORIES].map((c) => (
           <button
             key={c.id}
@@ -101,7 +101,7 @@ function Catalog() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
             {list.map((p, i) => (
               <ProductCard key={p.id} product={p} priority={i < 4} />
             ))}

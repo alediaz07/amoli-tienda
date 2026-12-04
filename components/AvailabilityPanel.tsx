@@ -34,16 +34,16 @@ export function AvailabilityPanel({ product, initialColor, onClose }: { product:
   return (
     <div className="fixed inset-0 z-[65] flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-label={`Disponibilidad de ${product.name}`}>
       <div className="fade absolute inset-0 bg-tinta/55" onClick={onClose} />
-      <div className="fade relative max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-crema p-6 text-bordo md:max-w-md md:rounded-3xl md:p-8">
+      <div className="fade relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-crema px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 text-bordo md:max-w-md md:rounded-3xl md:p-8">
         <button onClick={onClose} aria-label="Cerrar" className="absolute right-4 top-4 p-2"><IconClose /></button>
         <p className="text-[0.7rem] font-medium uppercase tracking-[0.3em] text-oro-oscuro">{CATEGORIES.find((c) => c.id === product.category)?.singular}</p>
-        <h4 className="mt-2 text-2xl font-semibold uppercase tracking-[0.1em]">{product.name}</h4>
+        <h4 className="mt-2 pr-8 text-2xl font-semibold uppercase tracking-[0.1em]">{product.name}</h4>
         <p className="mt-1 text-xl font-semibold">{colones(product.price)}</p>
 
         <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.18em]">Color <span className="font-normal normal-case tracking-normal text-bordo/60">· {color}</span></p>
         <div className="mt-2 flex flex-wrap gap-2.5">
           {colors.map(([name, hex]) => (
-            <button key={name} onClick={() => { setColor(name); setSize(null); }} aria-label={name} aria-pressed={color === name} title={name} className={`h-10 w-10 rounded-full border-2 p-[3px] transition ${color === name ? "border-bordo" : "border-transparent hover:border-bordo/30"}`}>
+            <button key={name} onClick={() => { setColor(name); setSize(null); }} aria-label={name} aria-pressed={color === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${color === name ? "border-bordo" : "border-transparent hover:border-bordo/30"}`}>
               <span className="block h-full w-full rounded-full ring-1 ring-bordo/15" style={{ background: hex }} />
             </button>
           ))}

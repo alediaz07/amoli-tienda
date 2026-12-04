@@ -143,14 +143,14 @@ export default function CartPage() {
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-8 md:pt-14">
-      <h1 className="font-display text-center text-5xl text-bordo md:text-6xl">Finalizar pedido</h1>
+      <h1 className="font-display text-center text-4xl text-bordo md:text-6xl">Finalizar pedido</h1>
       <p className="mx-auto mt-3 max-w-md text-center text-sm text-beige">Completa tus datos y te abrimos WhatsApp con tu pedido listo. Nosotras confirmamos contigo el pago y la entrega.</p>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.25fr_1fr]">
-        <div className="space-y-10">
+      <div className="mt-10 grid gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
+        <div className="min-w-0 space-y-8 md:space-y-10">
           <section>
             <StepTitle n={1} title="Tu carrito" />
-            <div className="mt-4 rounded-2xl bg-papel px-4 md:px-5">
+            <div className="mt-4 rounded-2xl bg-papel px-3 md:px-5">
               <CartLines />
             </div>
           </section>
@@ -177,7 +177,7 @@ export default function CartPage() {
                   ["retiro", "Retiro en punto aliado", "Coordinamos contigo"],
                 ] as [DeliveryMethod, string, string][]
               ).map(([id, t, s]) => (
-                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={id === "retiro" ? undefined : colones(totalsFor(lines, id, cfg).shipping)} />
+                <Radio key={id} checked={f.delivery === id} onChange={() => set("delivery", id)} title={t} sub={s} price={id === "retiro" && cfg.retiroFee === 0 ? undefined : colones(totalsFor(lines, id, cfg).shipping)} />
               ))}
             </div>
             {!isPickup && (
@@ -219,7 +219,7 @@ export default function CartPage() {
 
         {/* Resumen */}
         <aside className="lg:sticky lg:top-28 lg:self-start">
-          <div className="rounded-3xl border border-linea bg-papel p-6">
+          <div className="rounded-3xl border border-linea bg-papel p-4 sm:p-6">
             <h2 className="font-display text-3xl text-bordo">Resumen</h2>
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between"><dt className="text-beige">Subtotal</dt><dd>{colones(totals.subtotal)}</dd></div>
@@ -228,7 +228,7 @@ export default function CartPage() {
               <div className="flex items-baseline justify-between text-lg"><dt className="font-semibold text-bordo">Total</dt><dd className="font-semibold text-bordo">{colones(totals.total)}</dd></div>
             </dl>
             {serverError && <p role="alert" className="mt-4 rounded-xl bg-error/10 p-3 text-sm text-error">{serverError}</p>}
-            <button type="submit" disabled={busy} className="btn btn-wa mt-6 w-full !min-h-14">
+            <button type="submit" disabled={busy} className="btn btn-wa mt-6 w-full !min-h-14 !px-3">
               <IconWhatsApp width={22} height={22} /> {busy ? "Preparando…" : "Enviar pedido por WhatsApp"}
             </button>
             <p className="mt-3 text-center text-[0.75rem] leading-relaxed text-beige">Se abrirá WhatsApp con tu pedido. Reservamos tus prendas mientras confirmamos contigo.</p>

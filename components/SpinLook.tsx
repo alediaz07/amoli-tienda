@@ -65,10 +65,10 @@ export function SpinLook({ product }: { product: Product }) {
 
   return (
     <div style={{ background: STAGE }} className="text-bordo" id="pasarela">
-      <div className="mx-auto grid max-w-[1500px] items-center gap-8 px-4 py-20 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12 md:px-12 md:py-28">
+      <div className="mx-auto grid max-w-[1500px] items-center gap-4 px-4 py-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12 md:px-12 md:py-28">
         <div className="order-2 md:order-1">
           <p className="text-[0.7rem] font-medium uppercase tracking-[0.4em] text-oro-oscuro">Pasarela</p>
-          <h2 className="mt-4 text-[clamp(2.4rem,6.4vw,5.6rem)] font-light uppercase leading-[0.92] tracking-[-0.01em]">
+          <h2 className="mt-3 text-[clamp(1.9rem,6.4vw,5.6rem)] font-light uppercase leading-[0.92] tracking-[-0.01em]">
             {product.name}
           </h2>
           <p className="mt-4 max-w-sm text-[0.95rem] leading-relaxed text-bordo/70">
@@ -77,24 +77,24 @@ export function SpinLook({ product }: { product: Product }) {
           <p className="mt-4 text-2xl font-semibold">
             {colones(product.price)}
           </p>
-          <div className="mt-3 flex items-center gap-2" aria-label="Colores">
+          <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Colores">
             {colors.map(([name, hex]) => <span key={name} title={name} className="h-5 w-5 rounded-full ring-1 ring-bordo/20" style={{ background: hex }} />)}
             <span className="ml-1 text-[0.7rem] uppercase tracking-[0.18em] text-bordo/60">{colors.length} colores · XS–XL</span>
           </div>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-7">
             <button onClick={() => setPanel(true)} className="btn btn-primary">Comprar ahora →</button>
             <Link href={`/producto/${product.slug}`} className="btn btn-outline">Ver detalle</Link>
           </div>
-          <div className="mt-8 flex flex-wrap items-center gap-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em]">
+          <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-8 text-[0.66rem] font-semibold uppercase tracking-[0.16em]">
             {FRAMES.map(({ label }, index) => (
-              <button key={label} type="button" onClick={() => setI(index)} aria-pressed={i === index} className={`rounded-full border px-4 py-2 transition ${i === index ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo hover:border-bordo"}`}>{label}</button>
+              <button key={label} type="button" onClick={() => setI(index)} aria-pressed={i === index} className={`min-h-11 rounded-full border px-3 py-2 transition md:px-4 ${i === index ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo hover:border-bordo"}`}>{label}</button>
             ))}
           </div>
         </div>
 
         <div className="order-1 md:order-2">
           <div
-            className="relative mx-auto aspect-[4/5] w-full max-w-[560px] cursor-grab touch-pan-y select-none overflow-hidden rounded-[2rem] bg-[#cfcfd1] shadow-[0_30px_60px_-30px_rgba(57,0,15,.5)] active:cursor-grabbing"
+            className="relative mx-auto aspect-[4/5] w-full max-w-[560px] cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl bg-[#cfcfd1] md:rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(57,0,15,.5)] active:cursor-grabbing"
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -110,11 +110,11 @@ export function SpinLook({ product }: { product: Product }) {
             aria-label="Vistas del enterizo. Desliza o usa las flechas del teclado."
           >
             {/* eslint-disable @next/next/no-img-element */}
-            <img key={i} src={cur.src} alt={`${product.name}: ${cur.label.toLowerCase()}`} draggable={false} width={900} height={1125} className="absolute inset-0 h-full w-full object-cover" />
+            <img key={i} src={cur.src} alt={`${product.name}: ${cur.label.toLowerCase()}`} draggable={false} width={900} height={1125} className="fade absolute inset-0 h-full w-full object-cover" />
             {/* eslint-enable @next/next/no-img-element */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-bordo/55 to-transparent px-5 pb-4 pt-12 text-white">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-bordo/55 to-transparent px-3 pb-3 pt-10 md:px-5 md:pb-4 md:pt-12 text-white">
               <span className="text-[0.66rem] font-semibold uppercase tracking-[0.22em]">{cur.label}</span>
-              <span className="flex items-center gap-1.5 text-[0.62rem] uppercase tracking-[0.2em] text-white/80"><IconChevron className="rotate-180" width={14} height={14} /> desliza <IconChevron width={14} height={14} /></span>
+              <span className="flex shrink-0 items-center gap-1 text-[0.62rem] uppercase tracking-[0.2em] text-white/80"><IconChevron className="rotate-180" width={14} height={14} /> desliza <IconChevron width={14} height={14} /></span>
             </div>
             <Star size={22} className="twinkle pointer-events-none absolute right-5 top-5" />
           </div>
@@ -125,7 +125,7 @@ export function SpinLook({ product }: { product: Product }) {
             <button
               type="button"
               onClick={() => setAutoPlay((playing) => !playing)}
-              className="rounded-full px-3 py-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bordo/70 hover:text-bordo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordo"
+              className="min-h-11 rounded-full px-3 py-2 text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-bordo/70 hover:text-bordo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordo"
             >
               {autoPlay ? "Pausar giro automático" : "Reanudar giro automático"}
             </button>

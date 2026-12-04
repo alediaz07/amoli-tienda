@@ -69,18 +69,18 @@ export function LookBuilder({ products }: { products: Product[] }) {
           ))}
         </div>
 
-        <div className="mt-10 grid items-start gap-8 md:grid-cols-[1.05fr_1fr] md:gap-14">
+        <div className="mt-6 grid items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
           <div>
             <div
               className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-arena"
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Bolero Halo" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" priority={false} key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" priority={false} key={photos[i]} />
               {photos.length > 1 && (
                 <>
-                  <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
-                  <button aria-label="Foto siguiente" onClick={() => go(1)} className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">›</button>
+                  <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
+                  <button aria-label="Foto siguiente" onClick={() => go(1)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">›</button>
                   <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
                     {photos.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-white" : "w-1.5 bg-white/60"}`} />)}
                   </div>
@@ -88,7 +88,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
               )}
             </div>
             {photos.length > 1 && (
-              <div className="mt-3 flex gap-2 overflow-x-auto no-scrollbar">
+              <div className="mt-3 flex max-w-full gap-2 overflow-x-auto no-scrollbar">
                 {photos.map((src, k) => (
                   <button key={src} onClick={() => setIdx(k)} aria-label={`Ver foto ${k + 1}`} aria-current={k === i} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${k === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
                     <ProductImage src={src} alt="" sizes="64px" />
@@ -98,8 +98,8 @@ export function LookBuilder({ products }: { products: Product[] }) {
             )}
           </div>
 
-          <div className="md:pt-4">
-            <p className="font-display text-4xl leading-none text-bordo md:text-5xl">{product.name}</p>
+          <div className="min-w-0 md:pt-4">
+            <p className="font-display break-words text-3xl leading-none sm:text-4xl text-bordo md:text-5xl">{product.name}</p>
             <p className="mt-2 text-beige">{product.tagline}</p>
             <p className="mt-4 text-2xl font-semibold text-bordo">{colones(total)}</p>
 

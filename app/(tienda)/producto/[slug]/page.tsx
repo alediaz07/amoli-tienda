@@ -103,14 +103,14 @@ export default function ProductPage() {
   const btnLabel = !variant ? "Elige tu talla" : !canAdd ? (variant.stock === 0 ? "Agotada" : "Ya tienes el máximo en el carrito") : variant.stock === 0 && variant.preorder ? "Pre-ordenar" : "Agregar al carrito";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pb-28 pt-6 md:px-8 md:pb-8 md:pt-10">
+    <div className="mx-auto max-w-7xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 md:px-8 md:pb-8 md:pt-10">
       <nav className="mb-6 px-2 text-[0.72rem] uppercase tracking-[0.16em] text-beige" aria-label="Ruta">
         <Link href="/tienda" className="hover:text-bordo">Tienda</Link> ·{" "}
         <Link href={`/tienda?cat=${product.category}`} className="hover:text-bordo">{catLabel}</Link> ·{" "}
         <span className="text-bordo">{product.name}</span>
       </nav>
 
-      <div className="grid gap-8 md:grid-cols-[1.15fr_1fr] md:gap-14">
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-14">
         {/* GALERÍA */}
         <div className="md:flex md:gap-4">
           <div className="hidden shrink-0 flex-col gap-3 md:flex" aria-label="Miniaturas">
@@ -142,7 +142,7 @@ export default function ProductPage() {
         {/* INFO */}
         <div className="px-2 md:px-0 md:pt-2">
           <p className="eyebrow">{catLabel}</p>
-          <h1 className="font-display mt-2 text-5xl leading-none text-bordo md:text-6xl">{product.name}</h1>
+          <h1 className="font-display mt-2 break-words text-4xl leading-none text-bordo md:text-6xl">{product.name}</h1>
           <p className="mt-2 text-beige">{product.tagline}</p>
           <p className="mt-5 text-2xl">
             <span className="font-semibold text-bordo">{colones(product.price)}</span>
@@ -242,13 +242,13 @@ export default function ProductPage() {
       )}
 
       {/* Barra fija móvil */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-crema/95 px-4 py-3 backdrop-blur md:hidden">
-        <div className="flex items-center gap-4">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-linea bg-crema/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <div className="flex items-center gap-2 sm:gap-4">
           <div className="min-w-0">
             <p className="truncate text-[0.72rem] text-beige">{product.name}</p>
             <p className="font-semibold text-bordo">{colones(product.price)}</p>
           </div>
-          <button onClick={handleAdd} disabled={!!variant && !canAdd} className="btn btn-primary ml-auto flex-1 !px-4">
+          <button onClick={handleAdd} disabled={!!variant && !canAdd} className="btn btn-primary ml-auto min-w-0 flex-1 !px-2 sm:!px-4">
             {btnLabel}
           </button>
         </div>

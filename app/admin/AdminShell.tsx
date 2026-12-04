@@ -157,12 +157,12 @@ function Frame({ children, onLogout }: { children: React.ReactNode; onLogout: ()
   }, []);
 
   const active = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
-  const mobileNav = NAV.filter((n) => n.href !== "/admin/clientas");
+  const mobileNav = NAV;
 
   return (
-    <div className="min-h-dvh bg-[#f4eee9] md:grid md:grid-cols-[250px_1fr]">
+    <div className="min-h-dvh bg-[#f4eee9] lg:grid lg:grid-cols-[250px_minmax(0,1fr)]">
       {/* Sidebar escritorio */}
-      <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-bordo p-5 text-white md:flex">
+      <aside className="no-print sticky top-0 hidden h-dvh flex-col bg-bordo p-5 text-white lg:flex">
         <Logo variant="white" height={48} href="/admin" />
         <p className="eyebrow mt-3 !text-oro">Panel de administración</p>
         <nav className="mt-8 flex flex-1 flex-col gap-1">
@@ -182,9 +182,9 @@ function Frame({ children, onLogout }: { children: React.ReactNode; onLogout: ()
         </button>
       </aside>
 
-      <div className="min-w-0 pb-24 md:pb-0">
+      <div className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
         {/* Barra superior móvil */}
-        <header className="no-print sticky top-0 z-30 flex items-center justify-between bg-bordo px-4 py-3 text-white md:hidden">
+        <header className="no-print sticky top-0 z-30 flex items-center justify-between bg-bordo px-4 py-3 text-white lg:hidden">
           <Logo variant="white" height={32} href="/admin" />
           <div className="flex items-center gap-2">
             {installEvt && <button onClick={() => installEvt.prompt()} className="btn btn-metal btn-sm">Instalar</button>}
@@ -195,13 +195,13 @@ function Frame({ children, onLogout }: { children: React.ReactNode; onLogout: ()
       </div>
 
       {/* Tab bar móvil */}
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Panel">
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-linea bg-papel pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Panel">
         {mobileNav.map(({ href, label, Icon }) => (
-          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={`relative flex flex-col items-center gap-1 py-2.5 text-[0.65rem] font-medium ${active(href) ? "text-bordo" : "text-beige"}`}>
+          <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={`relative flex flex-col items-center gap-1 px-0.5 py-2.5 text-[0.56rem] sm:text-[0.7rem] font-medium ${active(href) ? "text-bordo" : "text-beige"}`}>
             <Icon width={22} height={22} />
             {label}
             {href === "/admin/pedidos" && pending > 0 && <span className="absolute right-[26%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-bordo px-1 text-[0.6rem] font-bold text-white">{pending}</span>}
-            {active(href) && <span className="bg-metal absolute inset-x-6 top-0 h-0.5 rounded-full" />}
+            {active(href) && <span className="bg-metal absolute inset-x-3 top-0 h-0.5 rounded-full" />}
           </Link>
         ))}
       </nav>
