@@ -159,7 +159,7 @@ export function buildSeedProducts(): Product[] {
 }
 
 export const DEFAULT_SITE_IMAGES: SiteImages = {
-  hero: "/catalog/portada.webp",
+  hero: "/catalog/hero-amoli.jpg",
   heroFocusX: 65,
   heroFocusY: 40,
   heroTint: true,

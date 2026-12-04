@@ -19,7 +19,7 @@ export default function Home() {
       {/* ───────── PORTADA ───────── */}
       <section className="relative flex min-h-[calc(100dvh-34px)] items-end overflow-hidden bg-bordo">
         <SiteImage
-          src={img.hero}
+          src={img.hero === "/catalog/portada.webp" ? DEFAULT_SITE_IMAGES.hero : img.hero}
           alt="Modelo AMOLÍ"
           priority
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
