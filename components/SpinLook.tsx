@@ -8,7 +8,7 @@ import { AvailabilityPanel } from "./AvailabilityPanel";
 import { IconChevron, Star } from "./ui";
 
 const STAGE = "#f4efea";
-const AUTO_ADVANCE_MS = 3000;
+const AUTO_ADVANCE_MS = 2000;
 
 // Fotos de la sesión: 3682, 3681 y 3680, en ese orden.
 const FRAMES = [
