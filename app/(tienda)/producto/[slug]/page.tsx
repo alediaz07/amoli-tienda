@@ -60,10 +60,12 @@ export default function ProductPage() {
       shorts: ["tops"],
       sets: ["enterizos", "leggings"],
       enterizos: ["sets", "tops"],
+      accesorios: ["enterizos", "sets", "tops"],
     };
+    const preferred = complement[product.category] ?? [];
     return products
       .filter((p) => p.active && p.id !== product.id)
-      .sort((a, b) => Number(complement[product.category].includes(b.category)) - Number(complement[product.category].includes(a.category)) || Number(b.featured) - Number(a.featured))
+      .sort((a, b) => Number(preferred.includes(b.category)) - Number(preferred.includes(a.category)) || Number(b.featured) - Number(a.featured))
       .slice(0, 4);
   }, [products, product]);
 
