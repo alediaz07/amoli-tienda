@@ -83,7 +83,7 @@ export function SiteHeader() {
       {menu && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menú">
           <div className="fade absolute inset-0 bg-tinta/60" onClick={() => setMenu(false)} />
-          <div className="slide-in-left pattern-petals absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-[#39000f] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+          <div className="slide-in-left absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain bg-[#39000f] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
             <div className="flex items-center justify-between">
               <Logo variant="white" height={34} href={null} />
               <button onClick={() => setMenu(false)} aria-label="Cerrar menú" className="p-2">
