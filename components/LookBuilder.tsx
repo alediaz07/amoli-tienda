@@ -69,8 +69,8 @@ export function LookBuilder({ products }: { products: Product[] }) {
           ))}
         </div>
 
-        <div className="mt-6 grid items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
-          <div>
+        <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
+          <div className="min-w-0 max-w-full">
             <div
               className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-arena"
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
@@ -88,7 +88,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
               )}
             </div>
             {photos.length > 1 && (
-              <div className="mt-3 flex max-w-full gap-2 overflow-x-auto no-scrollbar">
+              <div className="mt-3 flex w-full min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain no-scrollbar">
                 {photos.map((src, k) => (
                   <button key={src} onClick={() => setIdx(k)} aria-label={`Ver foto ${k + 1}`} aria-current={k === i} className={`relative h-20 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${k === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
                     <ProductImage src={src} alt="" sizes="64px" />

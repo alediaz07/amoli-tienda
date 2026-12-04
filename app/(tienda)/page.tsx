@@ -15,7 +15,7 @@ export default function Home() {
   const img = { ...DEFAULT_SITE_IMAGES, ...settings.siteImages };
 
   return (
-    <div className="bg-[#1c0009] text-white">
+    <div className="w-full min-w-0 max-w-full bg-[#1c0009] text-white">
       {/* ───────── PORTADA ───────── */}
       <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-34px)] items-end overflow-hidden bg-bordo">
         <SiteImage
@@ -24,7 +24,7 @@ export default function Home() {
           priority
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
-        <div className="relative z-10 mx-auto w-full max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
+        <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
           <Star size={38} className="twinkle" />
           <p className="mt-4 text-[0.65rem] font-medium uppercase tracking-[0.22em] md:mt-6 md:text-[0.7rem] md:tracking-[0.45em] text-oro-claro">Activewear premium · Hecho en Costa Rica</p>
           <h1 className="hero-heading mt-4 text-[clamp(1.8rem,7.5vw,7rem)] md:mt-5 font-light uppercase leading-[0.88] tracking-[-0.02em]">
@@ -40,7 +40,7 @@ export default function Home() {
       </section>
 
       {/* ───────── LETRERO ───────── */}
-      <div className="overflow-hidden border-y border-white/10 py-5" aria-hidden>
+      <div className="w-full min-w-0 max-w-full overflow-hidden border-y border-white/10 py-5" aria-hidden>
         <div className="flex w-max animate-[marquee_30s_linear_infinite] gap-10 whitespace-nowrap text-[0.78rem] font-medium uppercase tracking-[0.4em] text-oro">
           {[0, 1].map((k) => (
             <div key={k} className="flex gap-10">

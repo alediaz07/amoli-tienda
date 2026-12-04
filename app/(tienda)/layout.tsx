@@ -7,7 +7,7 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <SiteHeader />
-      <main>{children}</main>
+      <main className="w-full min-w-0 max-w-full overflow-x-clip">{children}</main>
       <SiteFooter />
       <CartDrawer />
       <WhatsAppFab />

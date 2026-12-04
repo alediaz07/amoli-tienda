@@ -65,8 +65,8 @@ export function SpinLook({ product }: { product: Product }) {
 
   return (
     <div style={{ background: STAGE }} className="text-bordo" id="pasarela">
-      <div className="mx-auto grid max-w-[1500px] items-center gap-4 px-4 py-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12 md:px-12 md:py-28">
-        <div className="order-2 md:order-1">
+      <div className="mx-auto grid w-full min-w-0 max-w-[1500px] grid-cols-[minmax(0,1fr)] items-center gap-4 px-4 py-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12 md:px-12 md:py-28">
+        <div className="order-2 min-w-0 md:order-1">
           <p className="text-[0.7rem] font-medium uppercase tracking-[0.4em] text-oro-oscuro">Pasarela</p>
           <h2 className="mt-3 text-[clamp(1.9rem,6.4vw,5.6rem)] font-light uppercase leading-[0.92] tracking-[-0.01em]">
             {product.name}
@@ -92,7 +92,7 @@ export function SpinLook({ product }: { product: Product }) {
           </div>
         </div>
 
-        <div className="order-1 md:order-2">
+        <div className="order-1 min-w-0 md:order-2">
           <div
             className="relative mx-auto aspect-[4/5] w-full max-w-[560px] cursor-grab touch-pan-y select-none overflow-hidden rounded-2xl bg-[#cfcfd1] md:rounded-[2rem] shadow-[0_30px_60px_-30px_rgba(57,0,15,.5)] active:cursor-grabbing"
             onPointerDown={onDown}
