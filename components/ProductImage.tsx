@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Star } from "./ui";
+import { productPhotoSources } from "@/lib/product-photo-sources";
 
 /** Imagen de producto: archivo, data-URL subida desde admin, o placeholder "ph:#hex". */
 export function ProductImage({
@@ -29,6 +30,14 @@ export function ProductImage({
         <Star size={72} className="twinkle relative" />
       </div>
     );
+  }
+  const storage = productPhotoSources(src);
+  if (storage) {
+    // Pre-generated variants: no paid image transformations and no Next.js proxy.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={storage.full} srcSet={storage.srcSet} sizes={sizes} alt={alt}
+      loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
+      decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />;
   }
   const unopt = src.startsWith("data:") || src.startsWith("blob:");
   return (
