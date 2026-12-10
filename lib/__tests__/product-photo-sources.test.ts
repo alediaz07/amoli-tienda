@@ -30,7 +30,14 @@ describe("product photo variants", () => {
     for (const src of ["data:image/jpeg;base64,abc", "/products/old.jpg", "ph:#123", "blob:x", "https://other.com/photo.webp"]) expect(productPhotoSources(src, base)).toBeNull();
   });
   it("does not accept another bucket, origin or invalid dimensions", () => {
-    for (const src of [full.replace("project.", "other."), full.replace("amoli-product-photos", "other"), full.replace("1920-480", "9999-480"), full.replace("1920-480", "480-600"), full + "?x=1"]) expect(productPhotoSources(src, base)).toBeNull();
+    for (const src of [full.replace("project.", "other."), full.replace("amoli-product-photos", "other"), full.replace("1920-480", "480-600"), full + "?x=1"]) expect(productPhotoSources(src, base)).toBeNull();
+  });
+  it("supports original PNG above 2400 pixels and saved correction source", () => {
+    const png=full.replace("1920-480","4032-600-jpg").replace("full.webp","full.png");
+    expect(productPhotoSources(png,base)?.thumb).toBe(png.replace("full.png","thumb.jpg"));
+    const corrected=full.replace("1920-480","1920-480-opng");
+    expect(productPhotoSources(corrected,base)?.original).toBe(corrected.replace("full.webp","original.png"));
+    expect(productPhotoSources(full,base)?.original).toBeNull();
   });
   it("does not advertise a duplicate width for a small source", () => {
     expect(productPhotoSources(full.replace("1920-480", "400-400"), base)?.srcSet).toBeUndefined();

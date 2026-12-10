@@ -7,22 +7,23 @@ export function productPhotoSources(src: string, base = process.env.NEXT_PUBLIC_
     if (url.origin !== new URL(base).origin || url.search || url.hash) return null;
     const prefix = "/storage/v1/object/public/" + PRODUCT_PHOTO_BUCKET + "/";
     if (!url.pathname.startsWith(prefix)) return null;
-    const match = url.pathname.slice(prefix.length).match(/^([a-f0-9-]+)\/([a-f0-9-]+)\/(\d+)-(\d+)(?:-(jpg|webp))?(?:-v(\d+_(?:jpg|webp)(?:_\d+_(?:jpg|webp)){0,2}))?\/full\.(webp|jpg)$/i);
+    const match = url.pathname.slice(prefix.length).match(/^([a-f0-9-]+)\/([a-f0-9-]+)\/(\d+)-(\d+)(?:-(jpg|webp))?(?:-v(\d+_(?:jpg|webp)(?:_\d+_(?:jpg|webp)){0,2}))?(?:-o(jpg|webp|png))?\/full\.(webp|jpg|png)$/i);
     if (!match) return null;
     const fullWidth = Number(match[3]), thumbWidth = Number(match[4]);
-    if (fullWidth < 1 || fullWidth > 2400 || thumbWidth < 1 || thumbWidth > 600 || thumbWidth > fullWidth) return null;
-    const thumb = src.replace(/full\.(webp|jpg)$/i, "thumb." + (match[5] ?? match[7]).toLowerCase());
+    if (fullWidth < 1 || !Number.isSafeInteger(fullWidth) || thumbWidth < 1 || thumbWidth > 600 || thumbWidth > fullWidth) return null;
+    const thumb = src.replace(/full\.(webp|jpg|png)$/i, "thumb." + (match[5] ?? match[8]).toLowerCase());
     const parts=match[6]?.split("_")??[];
     const variants:{width:number;url:string}[]=[];
     for(let i=0;i<parts.length;i+=2){
       const width=Number(parts[i]);
       if(width<=thumbWidth||width>=fullWidth||variants.some(v=>v.width===width))return null;
-      variants.push({width,url:src.replace(/full\.(webp|jpg)$/i,"w"+width+"."+parts[i+1].toLowerCase())});
+      variants.push({width,url:src.replace(/full\.(webp|jpg|png)$/i,"w"+width+"."+parts[i+1].toLowerCase())});
     }
     variants.sort((a,b)=>a.width-b.width);
     const gallery=[...variants,{width:fullWidth,url:src}];
     const all=thumbWidth<fullWidth?[{width:thumbWidth,url:thumb},...gallery]:gallery;
     const srcset=(items:typeof all)=>items.length>1?items.map(v=>v.url+" "+v.width+"w").join(", "):undefined;
-    return {full:src,thumb,fullWidth,thumbWidth,srcSet:srcset(all),gallerySrcSet:srcset(gallery),variantCount:variants.length};
+    const original=match[7]?src.replace(/full\.(webp|jpg|png)$/i,"original."+match[7].toLowerCase()):null;
+    return {full:src,original,thumb,fullWidth,thumbWidth,srcSet:srcset(all),gallerySrcSet:srcset(gallery),variantCount:variants.length};
   } catch { return null; }
 }

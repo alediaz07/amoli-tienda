@@ -1,6 +1,6 @@
 import { getSupabase, useSupabaseBackend } from "./data/supabase/client";
 import { PRODUCT_PHOTO_BUCKET } from "./product-photo-sources";
-import { photoDimensions, PRODUCT_PHOTO_PROFILE, canPreserveWebP } from "./product-photo-profile";
+import { photoDimensions, PRODUCT_PHOTO_PROFILE } from "./product-photo-profile";
 import { lanczosResize } from "./photo-resample";
 import { NO_MOIRE, reduceMoire, measureMoire, type MoireOptions, type MoireStats } from "./product-photo-moire";
 
@@ -95,7 +95,7 @@ function previewData(blob: Blob): Promise<string> {
   });
 }
 export async function prepareProductPhoto(file: File, moire: MoireOptions = NO_MOIRE): Promise<PreparedPhoto> {
-  if (!file.type.startsWith("image/") || file.size > MAX_INPUT) throw new Error("Selecciona una imagen válida de hasta 35 MB.");
+  if (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size === 0 || file.size > MAX_INPUT) throw new Error("Selecciona un JPEG, PNG o WebP válido de hasta 35 MB.");
   let bitmap: ImageBitmap;
   try { bitmap = await createImageBitmap(file); }
   catch { throw new Error("Formato de imagen no compatible. Prueba JPEG, PNG o WebP."); }
@@ -105,8 +105,8 @@ export async function prepareProductPhoto(file: File, moire: MoireOptions = NO_M
     const probe = document.createElement("canvas");
     let mime: "image/webp" | "image/jpeg" = "image/webp";
     try { await canvasBlob(probe, 0.9, "image/webp"); } catch { mime = "image/jpeg"; }
-    const preserved = (moire.mode==="off"||moire.strength===0) && canPreserveWebP(file.type, file.size, bitmap.width, bitmap.height);
-    // Keep the exact original bytes when the already-optimized WebP fits the profile.
+    const preserved = moire.mode==="off" || moire.strength===0;
+    // Keep exact source bytes for every supported format when correction is off.
     const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1, moireStats: undefined } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime, moire);
     const finished = await createImageBitmap(full.blob);
     let thumb: Awaited<ReturnType<typeof encode>>;
@@ -126,14 +126,15 @@ export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> 
   const { data, error: authError } = await sb.auth.getUser();
   if (authError || !data.user || data.user.is_anonymous) throw new Error("Inicia sesión nuevamente para subir fotografías.");
   const bucket = sb.storage.from(PRODUCT_PHOTO_BUCKET);
-  const extension = photo.full.type === "image/jpeg" ? "jpg" : "webp";
+  const extensionFor = (mime:string) => mime==="image/jpeg"?"jpg":mime==="image/png"?"png":"webp";
+  const extension = extensionFor(photo.full.type);
   const thumbExt = photo.thumb.type === "image/jpeg" ? "jpg" : "webp";
   // Actual width descriptors; no upscaling or duplicated sizes. Variants are produced
   // from the accepted full photo, so the correction stays consistent at every size.
   const variants: {width:number;blob:Blob;ext:string}[]=[];
   const bitmap=await createImageBitmap(photo.full);
   try {
-    for(const [side,target] of [[800,100000],[1200,180000],[1600,300000]]){
+    for(const [side,target] of (photo.preserved ? [] : [[800,100000],[1200,180000],[1600,300000]])){
       if(side>=Math.max(bitmap.width,bitmap.height))continue;
       const dim=photoDimensions(bitmap.width,bitmap.height,side);
       if(dim.width<=photo.thumbWidth||dim.width>=photo.fullWidth||variants.some(v=>v.width===dim.width))continue;
@@ -143,9 +144,11 @@ export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> 
   } finally {bitmap.close();}
   const descriptor=variants.length? "-v"+variants.map(v=>v.width+"_"+v.ext).join("_"):"";
   const suffix = extension === thumbExt ? "" : "-" + thumbExt;
-  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}${suffix}${descriptor}/`;
+  const originalExt=photo.preserved?null:extensionFor(photo.source.type);
+  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}${suffix}${descriptor}${originalExt?`-o${originalExt}`:""}/`;
   const fullPath = prefix + "full." + extension;
   const objects=[{path:fullPath,blob:photo.full},{path:prefix+"thumb."+thumbExt,blob:photo.thumb},...variants.map(v=>({path:prefix+"w"+v.width+"."+v.ext,blob:v.blob}))];
+  if(originalExt) objects.push({path:prefix+"original."+originalExt,blob:photo.source});
   const uploaded:string[]=[];
   for(const object of objects){
     const result=await bucket.upload(object.path,object.blob,{contentType:object.blob.type,cacheControl:"31536000",upsert:false});
