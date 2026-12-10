@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Empty, PageHeader } from "@/components/admin";
 import { ProductImage } from "@/components/ProductImage";
+import { PRODUCT_PHOTO_ACCEPT } from "@/lib/product-photo-file";
 import { productPhotoSources } from "@/lib/product-photo-sources";
 import { PhotoMoireEditor } from "@/components/admin/PhotoMoireEditor";
 import { IconClose, IconEdit, IconPlus, IconTrash } from "@/components/ui";
@@ -70,13 +71,15 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const [active, setActive] = useState(initial?.active ?? true);
   const [threshold, setThreshold] = useState(initial?.lowStockThreshold ?? 3);
   const [images, setImages] = useState<string[]>(initial?.images ?? []);
-  const pending = useRef(new Map<string, PreparedPhoto>());
+  const [pending, setPending] = useState<Map<string, PreparedPhoto>>(() => new Map());
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const storageEnabled = productPhotoStorageEnabled;
   const qualityEnabled = productPhotoQualityEnabled;
   const replacements = useRef(new Map<string, string>());
   const [photoInfo, setPhotoInfo] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
   const [moireIndex,setMoireIndex]=useState<number|null>(null);
   const [moirePhoto,setMoirePhoto]=useState<PreparedPhoto|null>(null);
   const [moireExisting,setMoireExisting]=useState(false);
@@ -95,36 +98,47 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const initialColors = new Set(initial?.variants.map((v) => v.color) ?? []);
 
   const addFiles = async (files: FileList | null, replaceIndex?: number) => {
-    if (!files || busyRef.current || moireIndex!==null) return;
+    if (!files?.length || busyRef.current || moireIndex !== null) return;
     const selected = Array.from(files);
+    const out: string[] = [];
+    const preparedPhotos: PreparedPhoto[] = [];
+    const errors: string[] = [];
     busyRef.current = true;
     setBusy(true);
-    setErr(null);
+    setPhotoError(null);
+    setPhotoInfo(null);
     try {
-      const out: string[] = [];
-      for (const f of selected) {
-        if (qualityEnabled) {
-          const prepared = await prepareProductPhoto(f);
-          pending.current.set(prepared.preview, prepared);
-          out.push(prepared.preview);
-        } else {
-          out.push(await compressImage(f));
+      for (const [index, file] of selected.entries()) {
+        setProgress(`Preparando foto ${index + 1} de ${selected.length}…`);
+        try {
+          if (qualityEnabled) {
+            const prepared = await prepareProductPhoto(file);
+            preparedPhotos.push(prepared);
+            out.push(prepared.preview);
+          } else {
+            out.push(await compressImage(file));
+          }
+        } catch (error) {
+          errors.push(`${file.name}: ${error instanceof Error ? error.message : "No se pudo preparar la foto."}`);
         }
+      }
+      if (preparedPhotos.length) {
+        setPending((current) => new Map([...current, ...preparedPhotos.map((photo) => [photo.preview, photo] as const)]));
       }
       if (replaceIndex !== undefined && out.length === 1) {
         const old = images[replaceIndex];
         for (const [from, to] of replacements.current) if (to === old) replacements.current.set(from, out[0]);
         replacements.current.set(old, out[0]);
-        setImages(prev => prev.map((src, i) => i === replaceIndex ? out[0] : src));
-      } else {
+        setImages((prev) => prev.map((src, i) => i === replaceIndex ? out[0] : src));
+      } else if (out.length) {
         setImages((prev) => [...prev, ...out]);
       }
-      if (qualityEnabled) setPhotoInfo(storageEnabled ? "Fotos preparadas en alta calidad. Se subirán al guardar." : "Alta calidad preparada. Se guardará únicamente en este navegador.");
-    } catch (error) {
-      setErr(error instanceof Error ? error.message : "No se pudieron preparar las fotos.");
+      if (out.length) setPhotoInfo(`${out.length} ${out.length === 1 ? "foto lista" : "fotos listas"}. Pulsa Guardar para ${storageEnabled ? "subirlas" : "guardarlas"}.`);
+      if (errors.length) setPhotoError(errors.join("\n"));
     } finally {
       busyRef.current = false;
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -132,7 +146,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     if(busyRef.current || moireIndex!==null || !qualityEnabled)return;
     const src=images[index];
     if(!src || src.startsWith("ph:"))return;
-    const selected=pending.current.get(src);
+    const selected=pending.get(src);
     setErr(null);
     if(selected){
       setMoirePhoto(selected);setMoireExisting(false);setMoireIndex(index);return;
@@ -183,15 +197,31 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     setErr(null);
     try {
       const savedImages: string[] = [];
+      const totalPending = images.filter((src) => pending.has(src)).length;
+      let current = 0;
       for (const src of images) {
-        const prepared = pending.current.get(src);
-        savedImages.push(prepared ? await uploadProductPhoto(prepared) : src);
+        const prepared = pending.get(src);
+        if (!prepared) {
+          savedImages.push(src);
+          continue;
+        }
+        current += 1;
+        const label = `Subiendo foto ${current} de ${totalPending}`;
+        setProgress(label + "…");
+        try {
+          savedImages.push(await uploadProductPhoto(prepared, (percent) => setProgress(`${label} · ${percent}%`)));
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : "Revisa tu conexión.";
+          throw new Error(`${prepared.source.name}: ${detail} Pulsa Guardar para reintentar.`, { cause: error });
+        }
       }
+      setProgress("Guardando producto…");
       const resolved = new Map(images.map((src, i) => [src, savedImages[i]]));
       // Preserve color galleries; update references only for photos explicitly replaced.
       const colorImages = initial?.colorImages && Object.fromEntries(Object.entries(initial.colorImages).map(([color, gallery]) => [
         color, gallery.map(src => resolved.get(replacements.current.get(src) ?? src) ?? src),
       ]));
+      const createdAt = initial?.createdAt ?? Date.now();
       await onSave({
       id: initial?.id ?? uid("p"),
       slug: initial?.slug ?? slugify(name),
@@ -212,25 +242,26 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       active,
       lowStockThreshold: threshold,
       variants,
-      createdAt: initial?.createdAt ?? Date.now(),
+      createdAt,
       });
     } catch (error) {
       setErr(error instanceof Error ? error.message : "No se pudo guardar el producto. Intenta nuevamente.");
     } finally {
       busyRef.current = false;
       setBusy(false);
+      setProgress(null);
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Editor de producto">
       <div className="fade absolute inset-0 bg-tinta/50" onClick={close} />
-      <div className="slide-in relative flex h-full w-full max-w-2xl flex-col bg-crema shadow-2xl">
+      <div className="slide-in relative flex h-dvh min-w-0 w-full max-w-2xl flex-col bg-crema shadow-2xl">
         <div className="flex items-center justify-between border-b border-linea px-5 py-4">
           <h2 className="font-display text-3xl text-bordo">{initial ? "Editar producto" : "Nuevo producto"}</h2>
           <button disabled={busy || moireIndex!==null} onClick={close} aria-label="Cerrar" className="-mr-2 p-2 text-bordo"><IconClose /></button>
         </div>
-        <fieldset disabled={busy} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <fieldset disabled={busy} className="min-h-0 min-w-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="grid gap-4 md:grid-cols-2">
             <L label="Nombre"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></L>
             <L label="Categoría">
@@ -254,13 +285,18 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
-            {qualityEnabled && <p className="mb-2 text-xs text-beige">Calidad original: JPEG, PNG y WebP sin recomprimir ni reducir resolución (hasta 35 MB, según el límite de Storage). Antimoiré es opcional. Usa imágenes aptas para publicación: se conservan sus metadatos. {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">JPEG, PNG y WebP conservan su resolución y metadatos. Las fotos HEIC y HEIF se convierten a JPEG. Límite: 35 MB por archivo. El antimoiré es opcional.</p>}
             {qualityEnabled && <p className="mb-2 text-xs text-beige">Pulsa Antimoiré bajo cualquier foto para abrir el control. Puedes corregir la foto publicada o usar Reemplazar para trabajar con el original de mayor calidad.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
-            {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
-            <div className="flex flex-wrap gap-3">
-              {images.map((src, i) => (
-                <div key={i} className="w-28">
+            {photoError && <p className="err mb-2 whitespace-pre-line break-words" role="alert">{photoError}</p>}
+            <label className="btn btn-outline relative mb-3 min-h-11 w-full cursor-pointer focus-within:ring-2 focus-within:ring-bordo sm:w-auto">
+              <IconPlus /> Agregar fotos
+              <input type="file" aria-label="Agregar fotos" accept={PRODUCT_PHOTO_ACCEPT} multiple disabled={busy || moireIndex !== null} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(event) => { void addFiles(event.currentTarget.files); event.currentTarget.value = ""; }} />
+            </label>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-3">
+              {images.map((src, i) => {
+                const photo = pending.get(src);
+                return <div key={i} className="min-w-0">
                 <div className="group relative h-28 w-full overflow-hidden rounded-xl bg-arena">
                   <ProductImage src={src} alt="" sizes="100px" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-tinta/60 p-1 text-white">
@@ -269,19 +305,15 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                     <button type="button" aria-label="Mover a la derecha" disabled={busy || moireIndex!==null || i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i], b[i + 1]]; return b; })} className="px-1.5 disabled:opacity-30">›</button>
                   </div>
                 </div>
-                {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy || moireIndex!==null} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
+                {qualityEnabled && <label className="relative mt-1 flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-linea text-xs font-semibold text-bordo focus-within:ring-2 focus-within:ring-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept={PRODUCT_PHOTO_ACCEPT} disabled={busy || moireIndex!==null} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
                 {qualityEnabled && !src.startsWith("ph:") && <button type="button" className="btn btn-outline btn-sm mt-1 w-full !px-1" disabled={busy||moireIndex!==null} onClick={()=>void openMoire(i)}>Antimoiré</button>}
-                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : pending.current.get(src)!.full.type === "image/png" ? "PNG" : "WebP"} · {pending.current.get(src)!.preserved ? "Original sin recomprimir" : `Q${Math.round(pending.current.get(src)!.quality * 100)}`}</p>}
+                {photo && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${photo.originalWidth} × ${photo.originalHeight}, ${Math.round(photo.originalBytes / 1000)} KB`}>{photo.fullWidth} × {photo.fullHeight} · {Math.round(photo.full.size / 1000)} KB · {photo.full.type === "image/jpeg" ? "JPEG" : photo.full.type === "image/png" ? "PNG" : "WebP"} · {photo.preserved ? "Resolución completa" : `Q${Math.round(photo.quality * 100)}`}</p>}
                 </div>
-              ))}
-              <label className="flex h-28 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-bordo/40 text-xs text-bordo hover:bg-white">
-                <IconPlus /> Agregar
-                <input type="file" accept="image/*" multiple disabled={busy || moireIndex!==null} className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
-              </label>
+              })}
             </div>
             {moireIndex!==null && moirePhoto && <PhotoMoireEditor photo={moirePhoto} existing={moireExisting} onClose={closeMoire} onApply={prepared=>{
               const old=images[moireIndex];
-              pending.current.set(prepared.preview,prepared);
+              setPending((current) => new Map(current).set(prepared.preview, prepared));
               for(const [from,to] of replacements.current)if(to===old)replacements.current.set(from,prepared.preview);
               replacements.current.set(old,prepared.preview);
               setImages(prev=>prev.map((src,i)=>i===moireIndex?prepared.preview:src));
@@ -306,7 +338,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                   <div className="mt-2 flex items-center justify-between gap-1">
                     <label className="btn btn-outline btn-sm cursor-pointer !min-h-8 !px-3">
                       {model[k] ? "Cambiar" : "Subir"}
-                      <input type="file" accept="image/*" className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const url = await compressImage(f, 900, 0.9, true); setModel((r) => ({ ...r, [k]: url })); }} />
+                      <input type="file" accept={PRODUCT_PHOTO_ACCEPT} className="sr-only" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { const url = await compressImage(f, 900, 0.9, true); setModel((r) => ({ ...r, [k]: url })); setErr(null); } catch (error) { setErr(error instanceof Error ? error.message : "No se pudo abrir la foto del modelo."); } }} />
                     </label>
                     {model[k] && <button type="button" aria-label="Quitar" onClick={() => setModel((r) => ({ ...r, [k]: undefined }))} className="p-1.5 text-beige hover:text-error"><IconTrash width={16} height={16} /></button>}
                   </div>
@@ -354,8 +386,9 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
               ))}
             </div>
           </div>
-          {err && <p className="err" role="alert">{err}</p>}
         </fieldset>
+        {err && <p className="err max-h-[25dvh] shrink-0 overflow-auto break-words px-4 pt-2" role="alert">{err}</p>}
+        {progress && <p className="shrink-0 px-4 pt-2 text-sm text-bordo" role="status">{progress}</p>}
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-linea bg-papel px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:px-5">
           {onDelete && <button type="button" disabled={busy || moireIndex!==null} onClick={onDelete} className="btn btn-sm border border-error/40 text-error hover:bg-error/5">Eliminar</button>}
           <button type="button" disabled={busy || moireIndex!==null} onClick={close} className="btn btn-outline ml-auto">Cancelar</button>
