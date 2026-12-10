@@ -6,6 +6,7 @@ import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
+import { NativePhotoViewer } from "./NativePhotoViewer";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -22,6 +23,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const [size, setSize] = useState<Size | null>(null);
   const [withBolero, setWithBolero] = useState(false);
   const [idx, setIdx] = useState(0);
+  const [nativePhoto, setNativePhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const touch = useRef<number | null>(null);
 
@@ -71,12 +73,18 @@ export function LookBuilder({ products }: { products: Product[] }) {
 
         <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
           <div className="min-w-0 max-w-full">
+            {photos[i] && !photos[i].startsWith("ph:") && (
+              <div className="mb-3 hidden justify-end md:flex">
+                <button type="button" onClick={() => setNativePhoto(photos[i])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
+              </div>
+            )}
+            {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={() => setNativePhoto(null)} />}
             <div
               className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-arena"
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" fullQuality priority={false} key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(min-width: 1232px) 562px, (min-width: 768px) calc(51vw - 70px), 100vw" fullQuality desktopPreview priority={false} key={photos[i]} />
               {photos.length > 1 && (
                 <>
                   <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
