@@ -16,6 +16,16 @@ describe("product photo variants", () => {
     const mixed = full.replace("1920-480", "1920-480-jpg");
     expect(productPhotoSources(mixed, base)?.thumb).toBe(mixed.replace("full.webp", "thumb.jpg"));
   });
+  it("uses adaptive variants without tiny thumbnails in the gallery", () => {
+    const src=full.replace("1920-480","1920-480-jpg-v640_jpg_960_jpg_1280_jpg");
+    const result=productPhotoSources(src,base)!;
+    expect(result.variantCount).toBe(3);
+    expect(result.gallerySrcSet).toContain("w640.jpg 640w");
+    expect(result.gallerySrcSet).not.toContain("thumb.");
+    expect(result.srcSet).toContain("thumb.jpg 480w");
+    expect(result.gallerySrcSet).toContain("full.webp 1920w");
+    expect(productPhotoSources(src.replace("640_jpg","480_jpg"),base)).toBeNull();
+  });
   it("preserves legacy inputs", () => {
     for (const src of ["data:image/jpeg;base64,abc", "/products/old.jpg", "ph:#123", "blob:x", "https://other.com/photo.webp"]) expect(productPhotoSources(src, base)).toBeNull();
   });

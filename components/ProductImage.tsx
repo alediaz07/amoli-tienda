@@ -38,7 +38,7 @@ export function ProductImage({
   if (storage) {
     // Pre-generated variants: no paid image transformations and no Next.js proxy.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={storage.full} srcSet={fullQuality ? undefined : storage.srcSet} sizes={fullQuality ? undefined : sizes} alt={alt}
+    return <img src={storage.full} srcSet={fullQuality ? storage.gallerySrcSet : storage.srcSet} sizes={fullQuality && !storage.gallerySrcSet ? undefined : sizes} alt={alt}
       loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
       decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />;
   }
