@@ -17,24 +17,14 @@ const NAV = [
   { href: "/nosotras", label: "Nosotras" },
 ];
 
-/** Encabezado oscuro de la marca. En el inicio flota transparente sobre la portada. */
+/** Encabezado oscuro de la tienda. */
 export function SiteHeader() {
   const { count, setOpen } = useCart();
   const { settings } = useData();
   const [menu, setMenu] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const path = usePathname();
-  const overlay = path === "/";
 
   useEffect(() => setMenu(false), [path]);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 24);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-
-  const transparent = overlay && !scrolled;
   const promoText = settings.promoBanner.text.split(/\s*[·•|;\n]\s*/).filter((part) => !/(?:env[ií]os?\s+(?:gratis|gratuitos?|sin costo)|(?:gratis|gratuitos?)\s+(?:el\s+)?env[ií]o|free shipping)/i.test(part)).join(" · ").trim();
 
   return (
@@ -44,11 +34,7 @@ export function SiteHeader() {
           {promoText}
         </div>
       )}
-      <header
-        className={`sticky top-0 z-40 text-white transition-all duration-300 ${overlay ? "-mb-[64px] lg:-mb-[76px]" : ""} ${
-          transparent ? "bg-gradient-to-b from-black/40 to-transparent" : "bg-[#39000f]/95 shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur-md"
-        }`}
-      >
+      <header className="sticky top-0 z-40 bg-[#39000f]/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4 lg:h-[76px] lg:px-6 xl:px-12">
           <div className="flex items-center">
             <button className="-ml-2 grid min-h-11 min-w-11 place-items-center lg:hidden" onClick={() => setMenu(true)} aria-label="Abrir menú">

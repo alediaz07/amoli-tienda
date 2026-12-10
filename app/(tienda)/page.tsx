@@ -17,7 +17,7 @@ export default function Home() {
   return (
     <div className="w-full min-w-0 max-w-full bg-[#1c0009] text-white">
       {/* ───────── PORTADA ───────── */}
-      <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-34px)] items-end overflow-hidden bg-bordo">
+      <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100dvh-76px)] items-end overflow-hidden bg-bordo">
         <SiteImage
           src={img.hero}
           alt="Modelo AMOLÍ"
@@ -56,7 +56,7 @@ export default function Home() {
       {/* ───────── PASARELA: giro 360° del look ───────── */}
       {!loading && products.find((p) => p.id === "p3" && p.active) && <SpinLook product={products.find((p) => p.id === "p3")!} />}
 
-      <section id="coleccion" className="scroll-mt-16">
+      <section id="coleccion" className="scroll-mt-16 lg:scroll-mt-[76px]">
         {loading ? (
           <div className="bg-[#f4efea] px-4 py-24"><ProductGridSkeleton n={4} /></div>
         ) : (
