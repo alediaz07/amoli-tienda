@@ -2,7 +2,7 @@ import { getSupabase, useSupabaseBackend } from "./data/supabase/client";
 import { PRODUCT_PHOTO_BUCKET } from "./product-photo-sources";
 import { photoDimensions, PRODUCT_PHOTO_PROFILE, canPreserveWebP } from "./product-photo-profile";
 import { lanczosResize } from "./photo-resample";
-import { NO_MOIRE, reduceMoire, type MoireOptions } from "./product-photo-moire";
+import { NO_MOIRE, reduceMoire, measureMoire, type MoireOptions, type MoireStats } from "./product-photo-moire";
 
 // Production Supabase bucket is provisioned. Explicit false is an emergency opt-out.
 export const productPhotoStorageEnabled = useSupabaseBackend && process.env.NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE !== "false";
@@ -23,6 +23,7 @@ export interface PreparedPhoto {
   preserved: boolean;
   source: File;
   moire: MoireOptions;
+  moireStats?: MoireStats;
   id: string;
   uploaded?: string;
 }
@@ -65,9 +66,12 @@ async function encode(bitmap: ImageBitmap, side: number, qualities: number[], ta
   context.imageSmoothingQuality = "high";
   try {
     drawAntialiased(bitmap, canvas, context);
+    let moireStats: MoireStats | undefined;
     if(moire.mode!=="off" && moire.strength>0){
       const image=context.getImageData(0,0,canvas.width,canvas.height);
-      image.data.set(reduceMoire(image.data,canvas.width,canvas.height,moire));
+      const filtered=reduceMoire(image.data,canvas.width,canvas.height,moire);
+      moireStats=measureMoire(image.data,filtered,canvas.width,canvas.height,moire);
+      image.data.set(filtered);
       context.putImageData(image,0,0);
     }
     if (mime === "image/jpeg") { context.save(); context.globalCompositeOperation = "destination-over"; context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); context.restore(); }
@@ -79,7 +83,7 @@ async function encode(bitmap: ImageBitmap, side: number, qualities: number[], ta
       if (blob.size <= target) break;
     }
     if (!blob || blob.size > MAX_OUTPUT) throw new Error("La foto optimizada supera 3 MB. Prueba una imagen más ligera.");
-    return { blob, width, height: targetHeight, quality };
+    return { blob, width, height: targetHeight, quality, moireStats };
   } finally { canvas.width = 1; canvas.height = 1; }
 }
 function previewData(blob: Blob): Promise<string> {
@@ -103,14 +107,14 @@ export async function prepareProductPhoto(file: File, moire: MoireOptions = NO_M
     try { await canvasBlob(probe, 0.9, "image/webp"); } catch { mime = "image/jpeg"; }
     const preserved = (moire.mode==="off"||moire.strength===0) && canPreserveWebP(file.type, file.size, bitmap.width, bitmap.height);
     // Keep the exact original bytes when the already-optimized WebP fits the profile.
-    const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1 } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime, moire);
+    const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1, moireStats: undefined } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime, moire);
     const finished = await createImageBitmap(full.blob);
     let thumb: Awaited<ReturnType<typeof encode>>;
     try { thumb = await encode(finished, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget, mime); }
     finally { finished.close(); }
     // Each selection has its own stable ID for retry without overwriting other photos.
     const id = crypto.randomUUID();
-    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, preserved, source: file, moire, id };
+    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, preserved, source: file, moire, moireStats:full.moireStats, id };
   } finally { bitmap.close(); }
 }
 export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> {

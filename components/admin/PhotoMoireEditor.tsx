@@ -1,57 +1,77 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type PointerEvent} from "react";
 import {prepareProductPhoto,type PreparedPhoto} from "@/lib/product-photo-upload";
-import {type MoireOptions,type PhotoRegion} from "@/lib/product-photo-moire";
+import {type MoireOptions,type BrushStroke,type BrushPoint} from "@/lib/product-photo-moire";
 export function PhotoMoireEditor({photo,existing=false,onApply,onClose}:{photo:PreparedPhoto;existing?:boolean;onApply:(p:PreparedPhoto)=>void;onClose:()=>void}){
-  const [mode,setMode]=useState<MoireOptions["mode"]>(photo.moire.mode==="off"?"auto":photo.moire.mode);
-  const [strength,setStrength]=useState(photo.moire.strength||25);
-  const [region,setRegion]=useState<PhotoRegion|undefined>(photo.moire.region);
-  const [original,setOriginal]=useState("");
-  const [result,setResult]=useState<PreparedPhoto|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [err,setErr]=useState("");
-  const start=useRef<{x:number;y:number}|null>(null);
-  useEffect(()=>{const url=URL.createObjectURL(photo.source);setOriginal(url);return()=>URL.revokeObjectURL(url);},[photo.source]);
-  const invalidate=()=>setResult(null);
-  const point=(event:React.PointerEvent<HTMLDivElement>)=>{
-    const r=event.currentTarget.getBoundingClientRect();
-    return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};
-  };
-  const preview=async()=>{
-    if(busy)return;
-    if(mode==="manual"&&(!region||region.w<0.01||region.h<0.01)){setErr("Marca una zona de la tela arrastrando sobre la foto.");return;}
-    setBusy(true);setErr("");setResult(null);
-    try{setResult(await prepareProductPhoto(photo.source,{mode,strength:mode==="off"?0:strength,region:mode==="manual"?region:undefined}));}
-    catch(error){setErr(error instanceof Error?error.message:"No se pudo procesar.");}
-    finally{setBusy(false);}
-  };
-  return <div className="rounded-xl border border-linea bg-papel p-3 space-y-3" role="region" aria-label="Reducción de moiré">
-    <h3 className="font-semibold text-bordo">Reducción de moiré</h3>
-    {existing&&<p className="text-xs text-beige">Estás trabajando con la foto publicada, no necesariamente con el original. Para conservar el máximo detalle, usa Reemplazar con el archivo original. Cerrar conserva la foto publicada intacta.</p>}
-    <p className="text-xs text-beige">El modo automático es una reducción conservadora de texturas finas, no un detector de prendas. En manual, marca solo la tela afectada para conservar rostro, logotipo y costuras fuera de la zona.</p>
-    <fieldset disabled={busy} className="space-y-3">
-      <label className="block text-sm text-bordo">Modo<select className="field" value={mode} onChange={event=>{setMode(event.target.value as MoireOptions["mode"]);invalidate();setErr("");}}>
-        <option value="off">Desactivado — conservar original cuando sea posible</option><option value="auto">Automático suave</option><option value="manual">Manual — seleccionar zona</option>
-      </select></label>
-      {mode!=="off"&&<label className="block text-sm text-bordo">Intensidad: {strength}%<input className="block w-full accent-[#39000f]" type="range" min={0} max={100} step={5} value={strength} onChange={event=>{setStrength(Number(event.target.value));invalidate();}}/></label>}
-      <div className="grid grid-cols-2 gap-2 items-start">
-        <div><p className="text-xs font-semibold text-bordo">Antes ({existing?"foto publicada":"original"})</p>
-          <div className="relative select-none" style={{touchAction:mode==="manual"?"none":"auto"}} onPointerDown={event=>{if(mode!=="manual"||busy)return;event.currentTarget.setPointerCapture(event.pointerId);start.current=point(event);invalidate();}} onPointerMove={event=>{if(!start.current||busy)return;const a=start.current,b=point(event);setRegion({x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)});}} onPointerUp={()=>{start.current=null;}} onPointerCancel={()=>{start.current=null;}}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {original&&<img src={original} alt="Foto original, arrastra para seleccionar la tela" draggable={false} className="block w-full h-auto rounded-lg"/>}
-            {mode==="manual"&&region&&<div className="pointer-events-none absolute border-2 border-white ring-1 ring-bordo bg-white/10" style={{left:region.x*100+"%",top:region.y*100+"%",width:region.w*100+"%",height:region.h*100+"%"}}/>}
-          </div>
-        </div>
-        <div><p className="text-xs font-semibold text-bordo">Después {result?"(vista previa)":"(pendiente)"}</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={result?.preview??photo.preview} alt="Fotografía procesada" className="block w-full h-auto rounded-lg"/>
-        </div>
-      </div>
-      {mode==="manual"&&<p className="text-xs text-beige">Arrastra un rectángulo sobre la tela. Evita incluir detalles que no deseas suavizar.</p>}
-      <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-outline btn-sm" onClick={()=>void preview()}>{busy?"Procesando…":"Generar comparación"}</button><button type="button" className="btn btn-primary btn-sm" disabled={!result||busy||(existing&&(mode==="off"||strength===0))} onClick={()=>result&&onApply(result)}>Aplicar a la foto</button><button type="button" className="btn btn-outline btn-sm" onClick={onClose}>Cerrar</button></div>
-    </fieldset>
-    {busy&&<p role="status" className="text-xs text-beige">Procesando comparación…</p>}
-    {err&&<p role="alert" className="text-xs text-error">{err}</p>}
-    <p className="text-xs text-beige">El archivo original de tu dispositivo no se modifica. Conserva una copia original externa.</p>
-  </div>;
+ const [mode,setMode]=useState<MoireOptions["mode"]>(photo.moire.mode==="off"?"auto":photo.moire.mode);
+ const [strength,setStrength]=useState(photo.moire.strength||60);
+ const [strokes,setStrokes]=useState<BrushStroke[]>(photo.moire.strokes??[]);
+ const [radius,setRadius]=useState(.045);
+ const [original,setOriginal]=useState("");
+ const [result,setResult]=useState<PreparedPhoto|null>(null);
+ const [zoom,setZoom]=useState(100);
+ const [split,setSplit]=useState(50);
+ const [tool,setTool]=useState<"paint"|"compare">("paint");
+ const [busy,setBusy]=useState(false);
+ const [err,setErr]=useState("");
+ const active=useRef<BrushStroke|null>(null),busyRef=useRef(false);
+ const width=photo.originalWidth,height=photo.originalHeight;
+ useEffect(()=>{const url=URL.createObjectURL(photo.source);setOriginal(url);return()=>URL.revokeObjectURL(url);},[photo.source]);
+ const invalidate=()=>{setResult(null);setErr("");};
+ const point=(event:PointerEvent<HTMLDivElement>):BrushPoint=>{
+  const r=event.currentTarget.getBoundingClientRect();
+  return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};
+ };
+ const paint=mode==="manual"&&tool==="paint"&&!busy;
+ const finish=()=>{active.current=null;};
+ const preview=async()=>{
+  if(busyRef.current)return;
+  if(mode==="manual"&&!strokes.some(s=>s.points.length)){setErr("Pinta la zona de tela que quieres corregir.");return;}
+  busyRef.current=true;setBusy(true);setErr("");setResult(null);
+  try{
+   const next=await prepareProductPhoto(photo.source,{mode,strength:mode==="off"?0:strength,strokes:mode==="manual"?strokes:undefined});
+   setResult(next);setTool("compare");setSplit(50);
+  }catch(error){setErr(error instanceof Error?error.message:"No se pudo procesar.");}
+  finally{busyRef.current=false;setBusy(false);}
+ };
+ const stats=result?.moireStats;
+ return <div className="rounded-xl border border-linea bg-papel p-3 space-y-3" role="region" aria-label="Reducción de moiré multiescala">
+ <h3 className="font-semibold text-bordo">Antimoiré multiescala</h3>
+ {existing&&<p className="text-xs text-beige">Estás trabajando con la foto publicada. Para máxima calidad utiliza el original. Cerrar no modifica la foto.</p>}
+ <p className="text-xs text-beige">El filtro reduce texturas de distintas escalas. Para proteger detalles, pinta únicamente la tela afectada; no es detección por IA.</p>
+ <fieldset disabled={busy} className="space-y-3">
+ <label className="block text-sm text-bordo">Modo<select className="field" value={mode} onChange={e=>{setMode(e.target.value as MoireOptions["mode"]);setTool("paint");invalidate();}}><option value="off">Desactivado</option><option value="auto">Automático multiescala</option><option value="manual">Manual — pincel localizado</option></select></label>
+ {mode!=="off"&&<label className="block text-sm text-bordo">Intensidad: {strength}%<input className="block w-full accent-[#39000f]" type="range" min={0} max={100} step={5} value={strength} onChange={e=>{setStrength(Number(e.target.value));invalidate();}}/></label>}
+ {mode==="manual"&&<div className="space-y-2">
+ <label className="block text-sm text-bordo">Tamaño del pincel: {Math.round(radius*200)}% del lado corto<input className="block w-full accent-[#39000f]" type="range" min={.01} max={.15} step={.005} value={radius} onChange={e=>setRadius(Number(e.target.value))}/></label>
+ <div className="flex flex-wrap gap-2"><button type="button" aria-pressed={tool==="paint"} className="btn btn-outline btn-sm" onClick={()=>setTool("paint")}>Pintar tela</button><button type="button" aria-pressed={tool==="compare"} className="btn btn-outline btn-sm" onClick={()=>setTool("compare")}>Comparar / desplazar</button><button type="button" className="btn btn-outline btn-sm" disabled={!strokes.length} onClick={()=>{setStrokes(s=>s.slice(0,-1));invalidate();}}>Deshacer pincelada</button><button type="button" className="btn btn-outline btn-sm" disabled={!strokes.length} onClick={()=>{setStrokes([]);invalidate();}}>Limpiar selección</button></div>
+ <p className="text-xs text-beige">Pinta sobre la imagen original. Para desplazarte al ampliar, cambia a Comparar / desplazar.</p>
+ </div>}
+ <label className="block text-sm text-bordo">Zoom: {zoom}%<input className="block w-full accent-[#39000f]" type="range" min={100} max={400} step={50} value={zoom} onChange={e=>setZoom(Number(e.target.value))}/></label>
+ <div className="flex justify-between text-xs font-semibold text-bordo"><span>Antes</span><span>{result?"Después":"Genera la comparación"}</span></div>
+ <div className="max-h-[60vh] overflow-auto rounded-lg border border-linea bg-arena">
+ <div className="relative select-none" style={{width:zoom+"%",aspectRatio:width+"/"+height,touchAction:paint?"none":"auto"}} onPointerDown={e=>{
+  if(!paint)return;e.currentTarget.setPointerCapture(e.pointerId);const stroke={radius,points:[point(e)]};active.current=stroke;setStrokes(s=>[...s,stroke]);invalidate();
+ }} onPointerMove={e=>{
+  const stroke=active.current;if(!paint||!stroke)return;const p=point(e),last=stroke.points.at(-1);
+  if(last&&Math.hypot(last.x-p.x,last.y-p.y)<.002)return;
+  const next={...stroke,points:[...stroke.points,p]};active.current=next;setStrokes(s=>[...s.slice(0,-1),next]);
+ }} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}>
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ {original&&<img src={original} alt="Antes de la corrección" draggable={false} className="absolute inset-0 h-full w-full object-contain"/>}
+ {/* eslint-disable-next-line @next/next/no-img-element */}
+ {result&&tool==="compare"&&<img src={result.preview} alt="Después de la corrección" draggable={false} className="absolute inset-0 h-full w-full object-contain" style={{clipPath:`inset(0 0 0 ${split}%)`}}/>}
+ {result&&tool==="compare"&&<div className="absolute inset-y-0 w-0.5 bg-white shadow pointer-events-none" style={{left:split+"%"}}/>}
+ {mode==="manual"&&tool==="paint"&&<svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" style={{opacity:.45}}>
+ {strokes.map((stroke,i)=>{const r=stroke.radius*Math.min(width,height);const first=stroke.points[0];return <g key={i} fill="#e2a2bf" stroke="#e2a2bf" strokeWidth={2*r} strokeLinecap="round" strokeLinejoin="round">{first&&stroke.points.length===1?<circle cx={first.x*width} cy={first.y*height} r={r} stroke="none"/>:<polyline fill="none" points={stroke.points.map(p=>`${p.x*width},${p.y*height}`).join(" ")}/>}</g>})}
+ </svg>}
+ </div></div>
+ {result&&tool==="compare"&&<label className="block text-sm text-bordo">Deslizador antes / después<input aria-label="Comparar antes y después" className="block w-full accent-[#39000f]" type="range" min={0} max={100} value={split} onChange={e=>setSplit(Number(e.target.value))}/></label>}
+ {stats&&<div className="rounded-lg border border-linea p-2 text-xs text-bordo" role="status"><p>Píxeles modificados (diferencia de 3 o más niveles RGB): {stats.percent.toFixed(2)}% de la zona · {stats.changed.toLocaleString("es-CR")}</p><p>Cambio medio por canal: {stats.meanDelta.toFixed(2)} / 255. Medido antes de comprimir.</p>{stats.percent<1&&<p>La corrección es leve: prueba una intensidad mayor o una zona más precisa. No es una medida directa de eliminación del moiré.</p>}</div>}
+ <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-outline btn-sm" onClick={()=>void preview()}>{busy?"Procesando…":"Generar comparación"}</button><button type="button" className="btn btn-primary btn-sm" disabled={!result||busy||(existing&&(mode==="off"||strength===0))} onClick={()=>result&&onApply(result)}>Aplicar a la foto</button><button type="button" className="btn btn-outline btn-sm" onClick={onClose}>Cerrar</button></div>
+ </fieldset>
+ {busy&&<p role="status" className="text-xs text-beige">Procesando las tres escalas…</p>}
+ {err&&<p role="alert" className="text-xs text-error">{err}</p>}
+ <p className="text-xs text-beige">Conserva el original fuera de la tienda. El filtro puede suavizar detalles de la tela; compara antes de guardar.</p>
+ </div>;
 }
