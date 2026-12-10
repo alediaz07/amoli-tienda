@@ -77,6 +77,8 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const replacements = useRef(new Map<string, string>());
   const [photoInfo, setPhotoInfo] = useState<string | null>(null);
   const [moireIndex,setMoireIndex]=useState<number|null>(null);
+  const [moirePhoto,setMoirePhoto]=useState<PreparedPhoto|null>(null);
+  const [moireExisting,setMoireExisting]=useState(false);
   const close = () => { if (!busyRef.current && moireIndex===null) onClose(); };
   const [rail] = useState<Product["rail"]>(initial?.rail);
   const [model, setModel] = useState<NonNullable<Product["model"]>>(initial?.model ?? {});
@@ -124,6 +126,32 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       setBusy(false);
     }
   };
+
+  const openMoire = async (index:number) => {
+    if(busyRef.current || moireIndex!==null || !qualityEnabled)return;
+    const src=images[index];
+    if(!src || src.startsWith("ph:"))return;
+    const selected=pending.current.get(src);
+    setErr(null);
+    if(selected){
+      setMoirePhoto(selected);setMoireExisting(false);setMoireIndex(index);return;
+    }
+    busyRef.current=true;setBusy(true);
+    try{
+      // Existing images can be processed without re-uploading their original.
+      // The existing catalogue reference is not changed until Apply and Save.
+      const response=await fetch(src,{credentials:"omit"});
+      if(!response.ok)throw Error("No se pudo abrir la fotografía.");
+      const blob=await response.blob();
+      if(!blob.type.startsWith("image/"))throw Error("El archivo no es una imagen compatible.");
+      const source=new File([blob],"foto-publicada",{type:blob.type});
+      const prepared=await prepareProductPhoto(source);
+      setMoirePhoto(prepared);setMoireExisting(true);setMoireIndex(index);
+    }catch(error){
+      setErr((error instanceof Error?error.message:"No se pudo cargar la foto.")+" Utiliza Reemplazar para seleccionar el archivo original.");
+    }finally{busyRef.current=false;setBusy(false);}
+  };
+  const closeMoire=()=>{setMoireIndex(null);setMoirePhoto(null);setMoireExisting(false);};
 
   const save = async () => {
     if (busyRef.current || moireIndex!==null) return;
@@ -226,7 +254,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
             {qualityEnabled && <p className="mb-2 text-xs text-beige">Alta calidad hasta 2.400 px con antialiasing Lanczos. WebP optimizado se conserva sin recomprimir (JPEG alternativo). {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
-            {qualityEnabled && <p className="mb-2 text-xs text-beige">Para reducir moiré, selecciona el archivo original y pulsa Antimoiré bajo la foto. Compara antes y después antes de aplicar.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">Pulsa Antimoiré bajo cualquier foto para abrir el control. Puedes corregir la foto publicada o usar Reemplazar para trabajar con el original de mayor calidad.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
             {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
             <div className="flex flex-wrap gap-3">
@@ -241,7 +269,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                   </div>
                 </div>
                 {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy || moireIndex!==null} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
-                {pending.current.get(src) && <button type="button" className="mt-1 block w-full text-center text-xs font-semibold text-bordo underline" disabled={busy||moireIndex!==null} onClick={()=>setMoireIndex(i)}>Antimoiré</button>}
+                {qualityEnabled && !src.startsWith("ph:") && <button type="button" className="btn btn-outline btn-sm mt-1 w-full !px-1" disabled={busy||moireIndex!==null} onClick={()=>void openMoire(i)}>Antimoiré</button>}
                 {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : "WebP"} · {pending.current.get(src)!.preserved ? "Original sin recomprimir" : `Q${Math.round(pending.current.get(src)!.quality * 100)}`}</p>}
                 </div>
               ))}
@@ -250,13 +278,13 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                 <input type="file" accept="image/*" multiple disabled={busy || moireIndex!==null} className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
               </label>
             </div>
-            {moireIndex!==null && pending.current.get(images[moireIndex]) && <PhotoMoireEditor photo={pending.current.get(images[moireIndex])!} onClose={()=>setMoireIndex(null)} onApply={prepared=>{
+            {moireIndex!==null && moirePhoto && <PhotoMoireEditor photo={moirePhoto} existing={moireExisting} onClose={closeMoire} onApply={prepared=>{
               const old=images[moireIndex];
               pending.current.set(prepared.preview,prepared);
               for(const [from,to] of replacements.current)if(to===old)replacements.current.set(from,prepared.preview);
               replacements.current.set(old,prepared.preview);
               setImages(prev=>prev.map((src,i)=>i===moireIndex?prepared.preview:src));
-              setMoireIndex(null);setPhotoInfo("Corrección aplicada. Guarda el producto para publicar.");
+              closeMoire();setPhotoInfo("Corrección aplicada. Guarda el producto para publicar.");
             }}/>}
           </div>
 
