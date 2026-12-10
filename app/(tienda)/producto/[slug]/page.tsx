@@ -125,10 +125,15 @@ export default function ProductPage() {
             ))}
           </div>
           <div className="relative min-w-0 flex-1">
+            {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && (
+              <div className="mb-3 hidden justify-end md:flex">
+                <button type="button" onClick={() => setNativePhoto(gallery[imgIdx])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
+              </div>
+            )}
             <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
-                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(max-width:768px) 100vw, 55vw" fullQuality priority={i === 0} />
+                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 526px, (min-width: 768px) calc(53.5vw - 160px), 100vw" fullQuality desktopPreview priority={i === 0} />
                 </div>
               ))}
             </div>
@@ -139,7 +144,7 @@ export default function ProductPage() {
                 ))}
               </div>
             )}
-            {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && <button type="button" onClick={()=>setNativePhoto(gallery[imgIdx])} className="absolute right-3 top-3 rounded-full bg-white px-3 py-2 text-xs font-semibold text-bordo shadow">Zoom</button>}
+            {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && <button type="button" onClick={()=>setNativePhoto(gallery[imgIdx])} className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-2 text-xs font-semibold text-bordo shadow md:hidden">Zoom</button>}
             {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={()=>setNativePhoto(null)}/>}
             {product.isNew && <span className="absolute left-4 top-4 rounded-full bg-bordo px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
           </div>
