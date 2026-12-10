@@ -34,7 +34,7 @@ export function SiteHeader() {
           {promoText}
         </div>
       )}
-      <header className="sticky top-0 z-40 bg-[#39000f]/95 text-white shadow-[0_1px_0_rgba(255,255,255,.08)] backdrop-blur-md">
+      <header className="sticky top-0 z-40 bg-bordo text-white shadow-[0_1px_0_rgba(255,255,255,.08)]">
         <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-4 lg:h-[76px] lg:px-6 xl:px-12">
           <div className="flex items-center">
             <button className="-ml-2 grid min-h-11 min-w-11 place-items-center lg:hidden" onClick={() => setMenu(true)} aria-label="Abrir menú">
