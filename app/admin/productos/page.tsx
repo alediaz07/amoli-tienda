@@ -7,7 +7,8 @@ import { IconClose, IconEdit, IconPlus, IconTrash } from "@/components/ui";
 import { totalStock } from "@/lib/data/stock";
 import { colones, slugify, uid } from "@/lib/format";
 import { compressImage } from "@/lib/image";
-import { prepareProductPhoto, productPhotoStorageEnabled, uploadProductPhoto, type PreparedPhoto } from "@/lib/product-photo-upload";
+import { isCatalogPreview } from "@/lib/data/preview-mode";
+import { prepareProductPhoto, productPhotoQualityEnabled, productPhotoStorageEnabled, uploadProductPhoto, type PreparedPhoto } from "@/lib/product-photo-upload";
 import { useData } from "@/lib/state/data";
 import { ALL_SIZES, CATEGORIES, type Category, type Product, type Size, type Variant } from "@/lib/types";
 
@@ -72,6 +73,8 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const storageEnabled = productPhotoStorageEnabled;
+  const qualityEnabled = productPhotoQualityEnabled;
+  const replacements = useRef(new Map<string, string>());
   const [photoInfo, setPhotoInfo] = useState<string | null>(null);
   const close = () => { if (!busyRef.current) onClose(); };
   const [rail] = useState<Product["rail"]>(initial?.rail);
@@ -87,7 +90,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const initialSizes = new Set(initial?.variants.map((v) => v.size) ?? []);
   const initialColors = new Set(initial?.variants.map((v) => v.color) ?? []);
 
-  const addFiles = async (files: FileList | null) => {
+  const addFiles = async (files: FileList | null, replaceIndex?: number) => {
     if (!files || busyRef.current) return;
     const selected = Array.from(files);
     busyRef.current = true;
@@ -96,7 +99,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     try {
       const out: string[] = [];
       for (const f of selected) {
-        if (storageEnabled) {
+        if (qualityEnabled) {
           const prepared = await prepareProductPhoto(f);
           pending.current.set(prepared.preview, prepared);
           out.push(prepared.preview);
@@ -104,8 +107,15 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
           out.push(await compressImage(f));
         }
       }
-      setImages((prev) => [...prev, ...out]);
-      if (storageEnabled) setPhotoInfo("Fotos preparadas en alta calidad. Se subirán al guardar.");
+      if (replaceIndex !== undefined && out.length === 1) {
+        const old = images[replaceIndex];
+        for (const [from, to] of replacements.current) if (to === old) replacements.current.set(from, out[0]);
+        replacements.current.set(old, out[0]);
+        setImages(prev => prev.map((src, i) => i === replaceIndex ? out[0] : src));
+      } else {
+        setImages((prev) => [...prev, ...out]);
+      }
+      if (qualityEnabled) setPhotoInfo(isCatalogPreview ? "Alta calidad preparada. Se guardará únicamente en este navegador." : "Fotos preparadas en alta calidad. Se subirán al guardar.");
     } catch (error) {
       setErr(error instanceof Error ? error.message : "No se pudieron preparar las fotos.");
     } finally {
@@ -147,6 +157,11 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
         const prepared = pending.current.get(src);
         savedImages.push(prepared ? await uploadProductPhoto(prepared) : src);
       }
+      const resolved = new Map(images.map((src, i) => [src, savedImages[i]]));
+      // Preserve color galleries; update references only for photos explicitly replaced.
+      const colorImages = initial?.colorImages && Object.fromEntries(Object.entries(initial.colorImages).map(([color, gallery]) => [
+        color, gallery.map(src => resolved.get(replacements.current.get(src) ?? src) ?? src),
+      ]));
       await onSave({
       id: initial?.id ?? uid("p"),
       slug: initial?.slug ?? slugify(name),
@@ -159,7 +174,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       price,
       compareAt: compareAt > price ? compareAt : undefined,
       images: savedImages.length ? savedImages : ["ph:#4A0F22"],
-      colorImages: initial?.colorImages,
+      colorImages,
       rail,
       model: model.front || model.back ? model : undefined,
       featured,
@@ -209,18 +224,22 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
-            {storageEnabled && <p className="mb-2 text-xs text-beige">WebP de alta calidad hasta 2.400 px y miniatura automática. Conserva los originales fuera de la tienda.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">WebP de alta calidad hasta 2.400 px. {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
             {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
             <div className="flex flex-wrap gap-3">
               {images.map((src, i) => (
-                <div key={i} className="group relative h-28 w-24 overflow-hidden rounded-xl bg-arena">
+                <div key={i} className="w-28">
+                <div className="group relative h-28 w-full overflow-hidden rounded-xl bg-arena">
                   <ProductImage src={src} alt="" sizes="100px" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-tinta/60 p-1 text-white">
                     <button type="button" aria-label="Mover a la izquierda" disabled={busy || i === 0} onClick={() => setImages((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; return b; })} className="px-1.5 disabled:opacity-30">‹</button>
                     <button type="button" aria-label="Quitar foto" disabled={busy} onClick={() => setImages((a) => a.filter((_, k) => k !== i))} className="px-1.5"><IconTrash width={14} height={14} /></button>
                     <button type="button" aria-label="Mover a la derecha" disabled={busy || i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i], b[i + 1]]; return b; })} className="px-1.5 disabled:opacity-30">›</button>
                   </div>
+                </div>
+                {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
+                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · Q{Math.round(pending.current.get(src)!.quality * 100)}</p>}
                 </div>
               ))}
               <label className="flex h-28 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-bordo/40 text-xs text-bordo hover:bg-white">

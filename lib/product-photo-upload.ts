@@ -1,7 +1,10 @@
 import { getSupabase, useSupabaseBackend } from "./data/supabase/client";
 import { PRODUCT_PHOTO_BUCKET } from "./product-photo-sources";
+import { isCatalogPreview } from "./data/preview-mode";
+import { photoDimensions, PRODUCT_PHOTO_PROFILE } from "./product-photo-profile";
 
 export const productPhotoStorageEnabled = useSupabaseBackend && process.env.NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE === "true";
+export const productPhotoQualityEnabled = isCatalogPreview || productPhotoStorageEnabled;
 const MAX_INPUT = 35 * 1024 * 1024;
 const MAX_OUTPUT = 3 * 1024 * 1024;
 export interface PreparedPhoto {
@@ -9,7 +12,12 @@ export interface PreparedPhoto {
   full: Blob;
   thumb: Blob;
   fullWidth: number;
+  fullHeight: number;
   thumbWidth: number;
+  quality: number;
+  originalWidth: number;
+  originalHeight: number;
+  originalBytes: number;
   id: string;
   uploaded?: string;
 }
@@ -20,10 +28,10 @@ function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   }, "image/webp", quality));
 }
 async function encode(bitmap: ImageBitmap, side: number, qualities: number[], target: number) {
-  const ratio = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+  const { width: targetWidth, height: targetHeight } = photoDimensions(bitmap.width, bitmap.height, side);
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
-  canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
   const width = canvas.width;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No se pudo procesar la fotografía.");
@@ -32,12 +40,14 @@ async function encode(bitmap: ImageBitmap, side: number, qualities: number[], ta
   try {
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     let blob: Blob | undefined;
+    let quality = qualities[0];
     for (const q of qualities) {
       blob = await canvasBlob(canvas, q);
+      quality = q;
       if (blob.size <= target) break;
     }
     if (!blob || blob.size > MAX_OUTPUT) throw new Error("La foto optimizada supera 3 MB. Prueba una imagen más ligera.");
-    return { blob, width };
+    return { blob, width, height: targetHeight, quality };
   } finally { canvas.width = 1; canvas.height = 1; }
 }
 function previewData(blob: Blob): Promise<string> {
@@ -54,14 +64,19 @@ export async function prepareProductPhoto(file: File): Promise<PreparedPhoto> {
   try { bitmap = await createImageBitmap(file); }
   catch { throw new Error("Formato de imagen no compatible. Prueba JPEG, PNG o WebP."); }
   try {
-    const full = await encode(bitmap, 2400, [0.95, 0.93, 0.91, 0.90], 500_000);
-    const thumb = await encode(bitmap, 600, [0.85, 0.80, 0.75], 60_000);
+    const profile = PRODUCT_PHOTO_PROFILE;
+    const full = await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget);
+    const thumb = await encode(bitmap, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget);
     // Each selection has its own stable ID for retry without overwriting other photos.
     const id = crypto.randomUUID();
-    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, thumbWidth: thumb.width, id };
+    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, id };
   } finally { bitmap.close(); }
 }
 export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> {
+  // Development uses the exact same optimized bytes, saved by the existing local repo.
+  // Never call production Storage or Auth from a preview.
+  if (isCatalogPreview) return photo.preview;
+  if (!productPhotoStorageEnabled) throw new Error("Storage no está habilitado.");
   if (photo.uploaded) return photo.uploaded;
   const sb = getSupabase();
   const { data, error: authError } = await sb.auth.getUser();
