@@ -223,7 +223,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
-            {qualityEnabled && <p className="mb-2 text-xs text-beige">WebP de alta calidad hasta 2.400 px (JPEG en navegadores incompatibles). {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">Alta calidad hasta 2.400 px con antialiasing Lanczos. WebP optimizado se conserva sin recomprimir (JPEG alternativo). {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
             {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
             <div className="flex flex-wrap gap-3">
@@ -238,7 +238,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                   </div>
                 </div>
                 {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
-                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : "WebP"} · Q{Math.round(pending.current.get(src)!.quality * 100)}</p>}
+                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : "WebP"} · {pending.current.get(src)!.preserved ? "Original sin recomprimir" : `Q${Math.round(pending.current.get(src)!.quality * 100)}`}</p>}
                 </div>
               ))}
               <label className="flex h-28 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-bordo/40 text-xs text-bordo hover:bg-white">

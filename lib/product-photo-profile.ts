@@ -8,3 +8,8 @@ export function photoDimensions(width: number, height: number, maxSide: number) 
   const ratio = Math.min(1, maxSide / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * ratio)), height: Math.max(1, Math.round(height * ratio)) };
 }
+
+/** Pass through compact WebP photos without decoding/re-encoding their stored bytes. */
+export function canPreserveWebP(mime:string, bytes:number, width:number, height:number) {
+  return mime==="image/webp" && bytes>0 && bytes<=PRODUCT_PHOTO_PROFILE.fullTarget && width>0 && height>0 && Math.max(width,height)<=PRODUCT_PHOTO_PROFILE.fullSide;
+}

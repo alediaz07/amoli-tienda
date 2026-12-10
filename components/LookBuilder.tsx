@@ -76,7 +76,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" priority={false} key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(max-width:768px) 100vw, 50vw" fullQuality priority={false} key={photos[i]} />
               {photos.length > 1 && (
                 <>
                   <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>

@@ -12,6 +12,10 @@ describe("product photo variants", () => {
     const jpeg = full.replace(".webp", ".jpg");
     expect(productPhotoSources(jpeg, base)?.thumb).toBe(jpeg.replace("full.jpg", "thumb.jpg"));
   });
+  it("supports preserved WebP with JPEG thumbnail on Safari", () => {
+    const mixed = full.replace("1920-480", "1920-480-jpg");
+    expect(productPhotoSources(mixed, base)?.thumb).toBe(mixed.replace("full.webp", "thumb.jpg"));
+  });
   it("preserves legacy inputs", () => {
     for (const src of ["data:image/jpeg;base64,abc", "/products/old.jpg", "ph:#123", "blob:x", "https://other.com/photo.webp"]) expect(productPhotoSources(src, base)).toBeNull();
   });

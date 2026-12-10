@@ -7,11 +7,11 @@ export function productPhotoSources(src: string, base = process.env.NEXT_PUBLIC_
     if (url.origin !== new URL(base).origin || url.search || url.hash) return null;
     const prefix = "/storage/v1/object/public/" + PRODUCT_PHOTO_BUCKET + "/";
     if (!url.pathname.startsWith(prefix)) return null;
-    const match = url.pathname.slice(prefix.length).match(/^([a-f0-9-]+)\/([a-f0-9-]+)\/(\d+)-(\d+)\/full\.(webp|jpg)$/i);
+    const match = url.pathname.slice(prefix.length).match(/^([a-f0-9-]+)\/([a-f0-9-]+)\/(\d+)-(\d+)(?:-(jpg|webp))?\/full\.(webp|jpg)$/i);
     if (!match) return null;
     const fullWidth = Number(match[3]), thumbWidth = Number(match[4]);
     if (fullWidth < 1 || fullWidth > 2400 || thumbWidth < 1 || thumbWidth > 600 || thumbWidth > fullWidth) return null;
-    const thumb = src.replace(/full\.(webp|jpg)$/i, "thumb.$1");
+    const thumb = src.replace(/full\.(webp|jpg)$/i, "thumb." + (match[5] ?? match[6]).toLowerCase());
     return { full: src, thumb, fullWidth, thumbWidth, srcSet: thumbWidth < fullWidth ? `${thumb} ${thumbWidth}w, ${src} ${fullWidth}w` : undefined };
   } catch { return null; }
 }

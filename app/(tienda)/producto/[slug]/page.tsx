@@ -126,7 +126,7 @@ export default function ProductPage() {
             <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
-                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(max-width:768px) 100vw, 55vw" priority={i === 0} />
+                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(max-width:768px) 100vw, 55vw" fullQuality priority={i === 0} />
                 </div>
               ))}
             </div>
