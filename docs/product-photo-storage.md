@@ -1,0 +1,5 @@
+# Fotografías de catálogo
+Producción: bucket público amoli-product-photos, escritura autenticada en carpeta del usuario. No se modifican las tablas de negocio. La nueva subida está activa cuando NEXT_PUBLIC_DATA_BACKEND=supabase; NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE=false permite volver al flujo anterior sin ocultar las nuevas fotos.
+WebP 2400 px máximo, calidad 90–95, objetivo 500 KB; miniatura 600 px, objetivo 60 KB. JPEG de alta calidad si el navegador no codifica WebP. Máximo 3 MiB por versión. El original se conserva fuera de la tienda. El catálogo antiguo permanece intacto hasta que se reemplacen explícitamente las fotos desde el panel.
+Las URL de Storage conservan la estructura images: string[] y usan variantes responsivas sin transformación de pago. No se eliminan automáticamente archivos publicados, porque pueden estar referenciados por carritos o pedidos anteriores.
+Prueba inicial: reemplazar una foto de Mangas Lux desde su original y comprobar guardar, recargar, galería, catálogo y peso. Verificar cuotas de Storage y transferencia.

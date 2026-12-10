@@ -1,0 +1,25 @@
+name: Validar fotografías en producción
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/product-photo-*'
+      - 'lib/__tests__/product-photo-*'
+      - 'app/admin/productos/page.tsx'
+      - 'components/ProductImage.tsx'
+      - '.github/workflows/validate-photo-production.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build

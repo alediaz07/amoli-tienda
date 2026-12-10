@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Empty, PageHeader } from "@/components/admin";
 import { ProductImage } from "@/components/ProductImage";
 import { IconClose, IconEdit, IconPlus, IconTrash } from "@/components/ui";
 import { totalStock } from "@/lib/data/stock";
 import { colones, slugify, uid } from "@/lib/format";
 import { compressImage } from "@/lib/image";
+import { prepareProductPhoto, productPhotoQualityEnabled, productPhotoStorageEnabled, uploadProductPhoto, type PreparedPhoto } from "@/lib/product-photo-upload";
 import { useData } from "@/lib/state/data";
 import { ALL_SIZES, CATEGORIES, type Category, type Product, type Size, type Variant } from "@/lib/types";
 
@@ -54,7 +55,7 @@ export default function Products() {
 
 interface ColorDef { name: string; hex: string }
 
-function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | null; onClose: () => void; onSave: (p: Product) => void; onDelete?: () => void }) {
+function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | null; onClose: () => void; onSave: (p: Product) => Promise<void>; onDelete?: () => void }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [category, setCategory] = useState<Category>(initial?.category ?? "leggings");
   const [tagline, setTagline] = useState(initial?.tagline ?? "");
@@ -67,6 +68,14 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const [active, setActive] = useState(initial?.active ?? true);
   const [threshold, setThreshold] = useState(initial?.lowStockThreshold ?? 3);
   const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const pending = useRef(new Map<string, PreparedPhoto>());
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const storageEnabled = productPhotoStorageEnabled;
+  const qualityEnabled = productPhotoQualityEnabled;
+  const replacements = useRef(new Map<string, string>());
+  const [photoInfo, setPhotoInfo] = useState<string | null>(null);
+  const close = () => { if (!busyRef.current) onClose(); };
   const [rail] = useState<Product["rail"]>(initial?.rail);
   const [model, setModel] = useState<NonNullable<Product["model"]>>(initial?.model ?? {});
   const [colors, setColors] = useState<ColorDef[]>(
@@ -80,14 +89,42 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const initialSizes = new Set(initial?.variants.map((v) => v.size) ?? []);
   const initialColors = new Set(initial?.variants.map((v) => v.color) ?? []);
 
-  const addFiles = async (files: FileList | null) => {
-    if (!files) return;
-    const out: string[] = [];
-    for (const f of Array.from(files)) out.push(await compressImage(f));
-    setImages((prev) => [...prev, ...out]);
+  const addFiles = async (files: FileList | null, replaceIndex?: number) => {
+    if (!files || busyRef.current) return;
+    const selected = Array.from(files);
+    busyRef.current = true;
+    setBusy(true);
+    setErr(null);
+    try {
+      const out: string[] = [];
+      for (const f of selected) {
+        if (qualityEnabled) {
+          const prepared = await prepareProductPhoto(f);
+          pending.current.set(prepared.preview, prepared);
+          out.push(prepared.preview);
+        } else {
+          out.push(await compressImage(f));
+        }
+      }
+      if (replaceIndex !== undefined && out.length === 1) {
+        const old = images[replaceIndex];
+        for (const [from, to] of replacements.current) if (to === old) replacements.current.set(from, out[0]);
+        replacements.current.set(old, out[0]);
+        setImages(prev => prev.map((src, i) => i === replaceIndex ? out[0] : src));
+      } else {
+        setImages((prev) => [...prev, ...out]);
+      }
+      if (qualityEnabled) setPhotoInfo(storageEnabled ? "Fotos preparadas en alta calidad. Se subirán al guardar." : "Alta calidad preparada. Se guardará únicamente en este navegador.");
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "No se pudieron preparar las fotos.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
-  const save = () => {
+  const save = async () => {
+    if (busyRef.current) return;
     if (!name.trim()) return setErr("El nombre es obligatorio.");
     if (price <= 0) return setErr("Indica el precio.");
     if (colors.length === 0 || colors.some((c) => !c.name.trim())) return setErr("Agrega al menos un color con nombre.");
@@ -110,7 +147,21 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
         }];
       }),
     );
-    onSave({
+    busyRef.current = true;
+    setBusy(true);
+    setErr(null);
+    try {
+      const savedImages: string[] = [];
+      for (const src of images) {
+        const prepared = pending.current.get(src);
+        savedImages.push(prepared ? await uploadProductPhoto(prepared) : src);
+      }
+      const resolved = new Map(images.map((src, i) => [src, savedImages[i]]));
+      // Preserve color galleries; update references only for photos explicitly replaced.
+      const colorImages = initial?.colorImages && Object.fromEntries(Object.entries(initial.colorImages).map(([color, gallery]) => [
+        color, gallery.map(src => resolved.get(replacements.current.get(src) ?? src) ?? src),
+      ]));
+      await onSave({
       id: initial?.id ?? uid("p"),
       slug: initial?.slug ?? slugify(name),
       name: name.trim(),
@@ -121,7 +172,8 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       fabric,
       price,
       compareAt: compareAt > price ? compareAt : undefined,
-      images: images.length ? images : ["ph:#4A0F22"],
+      images: savedImages.length ? savedImages : ["ph:#4A0F22"],
+      colorImages,
       rail,
       model: model.front || model.back ? model : undefined,
       featured,
@@ -130,18 +182,24 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       lowStockThreshold: threshold,
       variants,
       createdAt: initial?.createdAt ?? Date.now(),
-    });
+      });
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "No se pudo guardar el producto. Intenta nuevamente.");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Editor de producto">
-      <div className="fade absolute inset-0 bg-tinta/50" onClick={onClose} />
+      <div className="fade absolute inset-0 bg-tinta/50" onClick={close} />
       <div className="slide-in relative flex h-full w-full max-w-2xl flex-col bg-crema shadow-2xl">
         <div className="flex items-center justify-between border-b border-linea px-5 py-4">
           <h2 className="font-display text-3xl text-bordo">{initial ? "Editar producto" : "Nuevo producto"}</h2>
-          <button onClick={onClose} aria-label="Cerrar" className="-mr-2 p-2 text-bordo"><IconClose /></button>
+          <button disabled={busy} onClick={close} aria-label="Cerrar" className="-mr-2 p-2 text-bordo"><IconClose /></button>
         </div>
-        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <fieldset disabled={busy} className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="grid gap-4 md:grid-cols-2">
             <L label="Nombre"><input className="field" value={name} onChange={(e) => setName(e.target.value)} /></L>
             <L label="Categoría">
@@ -165,20 +223,27 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">WebP de alta calidad hasta 2.400 px (JPEG en navegadores incompatibles). {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
+            {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
+            {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
             <div className="flex flex-wrap gap-3">
               {images.map((src, i) => (
-                <div key={i} className="group relative h-28 w-24 overflow-hidden rounded-xl bg-arena">
+                <div key={i} className="w-28">
+                <div className="group relative h-28 w-full overflow-hidden rounded-xl bg-arena">
                   <ProductImage src={src} alt="" sizes="100px" />
                   <div className="absolute inset-x-0 bottom-0 flex justify-between bg-tinta/60 p-1 text-white">
-                    <button type="button" aria-label="Mover a la izquierda" disabled={i === 0} onClick={() => setImages((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; return b; })} className="px-1.5 disabled:opacity-30">‹</button>
-                    <button type="button" aria-label="Quitar foto" onClick={() => setImages((a) => a.filter((_, k) => k !== i))} className="px-1.5"><IconTrash width={14} height={14} /></button>
-                    <button type="button" aria-label="Mover a la derecha" disabled={i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i], b[i + 1]]; return b; })} className="px-1.5 disabled:opacity-30">›</button>
+                    <button type="button" aria-label="Mover a la izquierda" disabled={busy || i === 0} onClick={() => setImages((a) => { const b = [...a]; [b[i - 1], b[i]] = [b[i], b[i - 1]]; return b; })} className="px-1.5 disabled:opacity-30">‹</button>
+                    <button type="button" aria-label="Quitar foto" disabled={busy} onClick={() => setImages((a) => a.filter((_, k) => k !== i))} className="px-1.5"><IconTrash width={14} height={14} /></button>
+                    <button type="button" aria-label="Mover a la derecha" disabled={busy || i === images.length - 1} onClick={() => setImages((a) => { const b = [...a]; [b[i + 1], b[i]] = [b[i], b[i + 1]]; return b; })} className="px-1.5 disabled:opacity-30">›</button>
                   </div>
+                </div>
+                {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
+                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : "WebP"} · Q{Math.round(pending.current.get(src)!.quality * 100)}</p>}
                 </div>
               ))}
               <label className="flex h-28 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-bordo/40 text-xs text-bordo hover:bg-white">
                 <IconPlus /> Agregar
-                <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
+                <input type="file" accept="image/*" multiple disabled={busy} className="sr-only" onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
               </label>
             </div>
           </div>
@@ -249,11 +314,11 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
             </div>
           </div>
           {err && <p className="err" role="alert">{err}</p>}
-        </div>
+        </fieldset>
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-linea bg-papel px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-nowrap sm:px-5">
-          {onDelete && <button type="button" onClick={onDelete} className="btn btn-sm border border-error/40 text-error hover:bg-error/5">Eliminar</button>}
-          <button type="button" onClick={onClose} className="btn btn-outline ml-auto">Cancelar</button>
-          <button type="button" onClick={save} className="btn btn-primary">Guardar</button>
+          {onDelete && <button type="button" disabled={busy} onClick={onDelete} className="btn btn-sm border border-error/40 text-error hover:bg-error/5">Eliminar</button>}
+          <button type="button" disabled={busy} onClick={close} className="btn btn-outline ml-auto">Cancelar</button>
+          <button type="button" disabled={busy} onClick={save} className="btn btn-primary">{busy ? "Procesando…" : "Guardar"}</button>
         </div>
       </div>
     </div>
