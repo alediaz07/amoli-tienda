@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodeProductPhoto, MAX_PHOTO_BYTES, normalizeProductPhoto } from "../product-photo-file";
 
-const { fakeHeic } = vi.hoisted(() => ({
-  fakeHeic: vi.fn(async () => new Blob([new Uint8Array([255, 216, 255, 224])], { type: "image/jpeg" })),
-}));
-vi.mock("heic-to/csp", () => ({ heicTo: fakeHeic }));
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("product photo input", () => {
@@ -15,12 +11,9 @@ describe("product photo input", () => {
     expect(new Uint8Array(await result.arrayBuffer())).toEqual(bytes);
   });
 
-  it("converts a HEIC file to a browser- and Storage-compatible JPEG", async () => {
+  it("rejects HEIC explicitly instead of changing the file to JPEG", async () => {
     const input = new File([new Uint8Array([0, 0, 0, 20]), "ftypheic"], "IMG_1234.HEIC");
-    const result = await normalizeProductPhoto(input);
-    expect(fakeHeic).toHaveBeenCalledWith(expect.objectContaining({ blob: input, type: "image/jpeg" }));
-    expect(result.name).toBe("IMG_1234.jpg");
-    expect(result.type).toBe("image/jpeg");
+    await expect(normalizeProductPhoto(input)).rejects.toThrow("HEIC/HEIF");
   });
 
   it("rejects unreadable and oversized input before decoding", async () => {

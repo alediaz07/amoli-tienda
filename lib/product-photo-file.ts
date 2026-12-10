@@ -1,4 +1,4 @@
-export const PRODUCT_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif";
+export const PRODUCT_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 export const MAX_PHOTO_BYTES = 35 * 1024 * 1024;
 
 export async function normalizeProductPhoto(file: File, allowOtherImages = false): Promise<File> {
@@ -17,20 +17,11 @@ export async function normalizeProductPhoto(file: File, allowOtherImages = false
   } else if (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP") {
     mime = "image/webp";
   } else if (text.slice(4, 8) === "ftyp" && (/^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name) || /^(heic|heix|hevc|hevx|mif1|msf1)$/.test(text.slice(8)))) {
-    try {
-      const { heicTo } = await import("heic-to/csp");
-      const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.96 });
-      if (jpeg.size > MAX_PHOTO_BYTES) {
-        throw new Error("El JPEG convertido supera los 35 MB.");
-      }
-      return new File([jpeg], file.name.replace(/\.hei[cf]$/i, "") + ".jpg", { type: "image/jpeg", lastModified: file.lastModified });
-    } catch (error) {
-      throw new Error("No se pudo convertir la foto HEIC/HEIF. Exporta la foto como JPEG e inténtalo de nuevo.", { cause: error });
-    }
+    throw new Error("El formato HEIC/HEIF no se puede publicar tal cual. Selecciona un original en JPEG, PNG o WebP.");
   } else if (allowOtherImages && file.type.startsWith("image/")) {
     return file;
   } else {
-    throw new Error("Formato no compatible. Usa JPEG, PNG, WebP, HEIC o HEIF.");
+    throw new Error("Formato no compatible. Usa JPEG, PNG o WebP.");
   }
 
   return file.type === mime ? file : new File([file], file.name, { type: mime, lastModified: file.lastModified });

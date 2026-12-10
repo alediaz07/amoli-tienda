@@ -285,7 +285,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
-            {qualityEnabled && <p className="mb-2 text-xs text-beige">JPEG, PNG y WebP conservan su resolución y metadatos. Las fotos HEIC y HEIF se convierten a JPEG. Límite: 35 MB por archivo. El antimoiré es opcional.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">JPEG, PNG y WebP se muestran en la galería y en Zoom con su calidad original. Límite: 35 MB por archivo. El antimoiré se aplica solo si eliges usarlo.</p>}
             {qualityEnabled && <p className="mb-2 text-xs text-beige">Pulsa Antimoiré bajo cualquier foto para abrir el control. Puedes corregir la foto publicada o usar Reemplazar para trabajar con el original de mayor calidad.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
             {photoError && <p className="err mb-2 whitespace-pre-line break-words" role="alert">{photoError}</p>}

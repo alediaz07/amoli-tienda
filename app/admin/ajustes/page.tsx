@@ -116,7 +116,7 @@ export default function SettingsPage() {
                 <span className="absolute bottom-3 left-3 text-xs font-semibold uppercase tracking-[0.2em] text-white/80">Vista previa</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <label className="btn btn-outline btn-sm relative min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-bordo">Cambiar foto<input type="file" accept="image/*,.heic,.heif" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => { void pickImg("hero", e.target.files?.[0]); e.target.value = ""; }} /></label>
+                <label className="btn btn-outline btn-sm relative min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-bordo">Cambiar foto<input type="file" accept="image/*" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => { void pickImg("hero", e.target.files?.[0]); e.target.value = ""; }} /></label>
                 <button type="button" className="btn btn-sm border border-linea text-beige" onClick={() => updImg({ hero: DEFAULT_SITE_IMAGES.hero, heroFocusX: DEFAULT_SITE_IMAGES.heroFocusX, heroFocusY: DEFAULT_SITE_IMAGES.heroFocusY })}>Restaurar original</button>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-4">
@@ -129,7 +129,7 @@ export default function SettingsPage() {
               <p className="label">Foto del manifiesto (sección con el patrón)</p>
               <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-bordo"><SiteImage src={img.manifesto} alt="Manifiesto" sizes="500px" /></div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <label className="btn btn-outline btn-sm relative min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-bordo">Cambiar foto<input type="file" accept="image/*,.heic,.heif" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => { void pickImg("manifesto", e.target.files?.[0]); e.target.value = ""; }} /></label>
+                <label className="btn btn-outline btn-sm relative min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-bordo">Cambiar foto<input type="file" accept="image/*" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" onChange={(e) => { void pickImg("manifesto", e.target.files?.[0]); e.target.value = ""; }} /></label>
                 <button type="button" className="btn btn-sm border border-linea text-beige" onClick={() => updImg({ manifesto: DEFAULT_SITE_IMAGES.manifesto })}>Restaurar original</button>
               </div>
               <p className="mt-3 text-xs text-beige">Las fotos de los productos se cambian en Productos → Editar.</p>
