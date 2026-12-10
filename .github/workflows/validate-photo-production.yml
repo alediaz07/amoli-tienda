@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'lib/product-photo-*'
+      - 'components/admin/PhotoMoireEditor.tsx'
       - 'lib/__tests__/product-photo-*'
       - 'app/admin/productos/page.tsx'
       - 'components/ProductImage.tsx'

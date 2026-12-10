@@ -2,6 +2,7 @@ import { getSupabase, useSupabaseBackend } from "./data/supabase/client";
 import { PRODUCT_PHOTO_BUCKET } from "./product-photo-sources";
 import { photoDimensions, PRODUCT_PHOTO_PROFILE, canPreserveWebP } from "./product-photo-profile";
 import { lanczosResize } from "./photo-resample";
+import { NO_MOIRE, reduceMoire, type MoireOptions } from "./product-photo-moire";
 
 // Production Supabase bucket is provisioned. Explicit false is an emergency opt-out.
 export const productPhotoStorageEnabled = useSupabaseBackend && process.env.NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE !== "false";
@@ -20,6 +21,8 @@ export interface PreparedPhoto {
   originalHeight: number;
   originalBytes: number;
   preserved: boolean;
+  source: File;
+  moire: MoireOptions;
   id: string;
   uploaded?: string;
 }
@@ -50,7 +53,7 @@ function canvasBlob(canvas: HTMLCanvasElement, quality: number, mime: "image/web
     else reject(new Error("El navegador no admite este formato."));
   }, mime, quality));
 }
-async function encode(bitmap: ImageBitmap, side: number, qualities: number[], target: number, mime: "image/webp" | "image/jpeg" = "image/webp") {
+async function encode(bitmap: ImageBitmap, side: number, qualities: number[], target: number, mime: "image/webp" | "image/jpeg" = "image/webp", moire: MoireOptions = NO_MOIRE) {
   const { width: targetWidth, height: targetHeight } = photoDimensions(bitmap.width, bitmap.height, side);
   const canvas = document.createElement("canvas");
   canvas.width = targetWidth;
@@ -62,6 +65,11 @@ async function encode(bitmap: ImageBitmap, side: number, qualities: number[], ta
   context.imageSmoothingQuality = "high";
   try {
     drawAntialiased(bitmap, canvas, context);
+    if(moire.mode!=="off" && moire.strength>0){
+      const image=context.getImageData(0,0,canvas.width,canvas.height);
+      image.data.set(reduceMoire(image.data,canvas.width,canvas.height,moire));
+      context.putImageData(image,0,0);
+    }
     if (mime === "image/jpeg") { context.save(); context.globalCompositeOperation = "destination-over"; context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); context.restore(); }
     let blob: Blob | undefined;
     let quality = qualities[0];
@@ -82,7 +90,7 @@ function previewData(blob: Blob): Promise<string> {
     reader.readAsDataURL(blob);
   });
 }
-export async function prepareProductPhoto(file: File): Promise<PreparedPhoto> {
+export async function prepareProductPhoto(file: File, moire: MoireOptions = NO_MOIRE): Promise<PreparedPhoto> {
   if (!file.type.startsWith("image/") || file.size > MAX_INPUT) throw new Error("Selecciona una imagen válida de hasta 35 MB.");
   let bitmap: ImageBitmap;
   try { bitmap = await createImageBitmap(file); }
@@ -93,13 +101,16 @@ export async function prepareProductPhoto(file: File): Promise<PreparedPhoto> {
     const probe = document.createElement("canvas");
     let mime: "image/webp" | "image/jpeg" = "image/webp";
     try { await canvasBlob(probe, 0.9, "image/webp"); } catch { mime = "image/jpeg"; }
-    const preserved = canPreserveWebP(file.type, file.size, bitmap.width, bitmap.height);
+    const preserved = (moire.mode==="off"||moire.strength===0) && canPreserveWebP(file.type, file.size, bitmap.width, bitmap.height);
     // Keep the exact original bytes when the already-optimized WebP fits the profile.
-    const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1 } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime);
-    const thumb = await encode(bitmap, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget, mime);
+    const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1 } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime, moire);
+    const finished = await createImageBitmap(full.blob);
+    let thumb: Awaited<ReturnType<typeof encode>>;
+    try { thumb = await encode(finished, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget, mime); }
+    finally { finished.close(); }
     // Each selection has its own stable ID for retry without overwriting other photos.
     const id = crypto.randomUUID();
-    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, preserved, id };
+    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, preserved, source: file, moire, id };
   } finally { bitmap.close(); }
 }
 export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> {
@@ -113,17 +124,32 @@ export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> 
   const bucket = sb.storage.from(PRODUCT_PHOTO_BUCKET);
   const extension = photo.full.type === "image/jpeg" ? "jpg" : "webp";
   const thumbExt = photo.thumb.type === "image/jpeg" ? "jpg" : "webp";
+  // Actual width descriptors; no upscaling or duplicated sizes. Variants are produced
+  // from the accepted full photo, so the correction stays consistent at every size.
+  const variants: {width:number;blob:Blob;ext:string}[]=[];
+  const bitmap=await createImageBitmap(photo.full);
+  try {
+    for(const [side,target] of [[800,100000],[1200,180000],[1600,300000]]){
+      if(side>=Math.max(bitmap.width,bitmap.height))continue;
+      const dim=photoDimensions(bitmap.width,bitmap.height,side);
+      if(dim.width<=photo.thumbWidth||dim.width>=photo.fullWidth||variants.some(v=>v.width===dim.width))continue;
+      const result=await encode(bitmap,side,[0.93,0.91,0.89],target,photo.thumb.type==="image/jpeg"?"image/jpeg":"image/webp");
+      variants.push({width:result.width,blob:result.blob,ext:result.blob.type==="image/jpeg"?"jpg":"webp"});
+    }
+  } finally {bitmap.close();}
+  const descriptor=variants.length? "-v"+variants.map(v=>v.width+"_"+v.ext).join("_"):"";
   const suffix = extension === thumbExt ? "" : "-" + thumbExt;
-  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}${suffix}/`;
-  const fullPath = prefix + "full." + extension, thumbPath = prefix + "thumb." + thumbExt;
-  // Retries use unique per-selection paths. No existing product files are overwritten.
-  const options = { contentType: photo.full.type, cacheControl: "31536000", upsert: false };
-  const full = await bucket.upload(fullPath, photo.full, options);
-  if (full.error) throw new Error("No se pudo subir la foto: " + full.error.message);
-  const thumb = await bucket.upload(thumbPath, photo.thumb, { ...options, contentType: photo.thumb.type });
-  if (thumb.error) {
-    await bucket.remove([fullPath]);
-    throw new Error("No se pudo subir la miniatura: " + thumb.error.message);
+  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}${suffix}${descriptor}/`;
+  const fullPath = prefix + "full." + extension;
+  const objects=[{path:fullPath,blob:photo.full},{path:prefix+"thumb."+thumbExt,blob:photo.thumb},...variants.map(v=>({path:prefix+"w"+v.width+"."+v.ext,blob:v.blob}))];
+  const uploaded:string[]=[];
+  for(const object of objects){
+    const result=await bucket.upload(object.path,object.blob,{contentType:object.blob.type,cacheControl:"31536000",upsert:false});
+    if(result.error){
+      if(uploaded.length)await bucket.remove(uploaded);
+      throw new Error("No se pudo subir la fotografía o sus versiones: "+result.error.message);
+    }
+    uploaded.push(object.path);
   }
   photo.uploaded = bucket.getPublicUrl(fullPath).data.publicUrl;
   return photo.uploaded;
