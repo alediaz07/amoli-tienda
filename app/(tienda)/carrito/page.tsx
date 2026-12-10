@@ -14,6 +14,7 @@ import { useCart } from "@/lib/state/cart";
 import { useData } from "@/lib/state/data";
 import type { DeliveryMethod, PaymentMethod } from "@/lib/types";
 import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
+import { isCatalogPreview } from "@/lib/data/preview-mode";
 
 const FORM_KEY = "amoli-checkout-v1";
 
@@ -97,7 +98,7 @@ export default function CartPage() {
     const d = parsed.data;
     setBusy(true);
     // Abrimos la pestaña de WhatsApp de inmediato (evita el bloqueo de pop-ups) y la dirigimos al terminar.
-    const popup = window.open("", "_blank");
+    const popup = isCatalogPreview ? null : window.open("", "_blank");
     try {
       const order = await repo.createOrder({
         customer: {
@@ -118,7 +119,7 @@ export default function CartPage() {
       });
       void repo.track("checkout_whatsapp");
       const url = whatsappUrl(settings.whatsappNumber, buildOrderMessage(order, settings.brandName));
-      if (popup) popup.location.href = url;
+      if (!isCatalogPreview && popup) popup.location.href = url;
       clear();
       router.push(`/gracias?code=${order.code}`);
     } catch (err) {

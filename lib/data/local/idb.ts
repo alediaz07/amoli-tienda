@@ -1,5 +1,7 @@
 /** Mini-envoltorio Promise sobre IndexedDB (sin dependencias). */
-const DB_NAME = "amoli-local";
+import { isCatalogPreview } from "../preview-mode";
+import type { Product, Settings } from "../../types";
+const DB_NAME = isCatalogPreview ? "amoli-preview-catalog-v1" : "amoli-local";
 const DB_VERSION = 1;
 export const STORES = ["products", "orders", "movements", "events", "meta"] as const;
 export type StoreName = (typeof STORES)[number];
@@ -64,4 +66,22 @@ export async function del(store: StoreName, id: string): Promise<void> {
 export async function clear(store: StoreName): Promise<void> {
   const db = await open();
   await wrap(db.transaction(store, "readwrite").objectStore(store).clear());
+}
+
+/** Atomically seed products and public settings in the isolated preview database. */
+export async function writePreviewCatalog(products: Product[], settings: Settings): Promise<void> {
+  if (!isCatalogPreview) throw new Error("Solo disponible en desarrollo.");
+  const db = await open();
+  const tx = db.transaction(["products", "meta"], "readwrite");
+  const productsStore = tx.objectStore("products");
+  const meta = tx.objectStore("meta");
+  productsStore.clear();
+  products.forEach(product => productsStore.put(product));
+  meta.put({ id: "settings", value: settings });
+  meta.put({ id: "previewSyncedAt", value: Date.now() });
+  await new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error("Sincronización cancelada."));
+  });
 }

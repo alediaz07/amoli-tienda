@@ -8,6 +8,7 @@ import { colones } from "@/lib/format";
 import { useData } from "@/lib/state/data";
 import type { Order } from "@/lib/types";
 import { buildOrderMessage, PAYMENT_LABEL, whatsappUrl } from "@/lib/whatsapp";
+import { isCatalogPreview } from "@/lib/data/preview-mode";
 
 function Thanks() {
   const code = useSearchParams().get("code");
@@ -27,13 +28,13 @@ function Thanks() {
       <h1 className="font-display mt-6 text-5xl text-bordo md:text-6xl">¡Gracias por tu pedido!</h1>
       {code && <p className="mt-3 text-sm uppercase tracking-[0.2em] text-oro-oscuro">Pedido {code}</p>}
       <p className="mt-6 leading-relaxed text-beige">
-        Ya reservamos tus prendas. <strong className="text-bordo">Último paso:</strong> envía el mensaje por WhatsApp para que lo confirmemos contigo. Si no se abrió automáticamente, usa el botón.
+        {isCatalogPreview ? "Pedido de prueba guardado únicamente en este navegador. No se ha enviado a Amolí." : <>Ya reservamos tus prendas. <strong className="text-bordo">Último paso:</strong> envía el mensaje por WhatsApp para que lo confirmemos contigo. Si no se abrió automáticamente, usa el botón.</>}
       </p>
       {order && (
         <>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-wa mt-8 w-full !min-h-14">
+          {!isCatalogPreview && <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-wa mt-8 w-full !min-h-14">
             <IconWhatsApp width={22} height={22} /> Enviar pedido por WhatsApp
-          </a>
+          </a>}
           <div className="mt-8 rounded-2xl border border-linea bg-papel p-5 text-left text-sm">
             <p className="font-semibold text-bordo">Resumen</p>
             <ul className="mt-3 space-y-1.5 text-beige">
@@ -43,7 +44,7 @@ function Thanks() {
             </ul>
             <div className="hairline-metal my-4" />
             <p className="flex justify-between font-semibold text-bordo"><span>Total</span><span>{colones(order.total)}</span></p>
-            {order.payment === "sinpe" && (
+            {!isCatalogPreview && order.payment === "sinpe" && (
               <p className="mt-4 rounded-xl bg-arena/60 p-3 text-[0.82rem] text-bordo">
                 Cuando confirmemos, podrás pagar por {PAYMENT_LABEL.sinpe} al <strong>{settings.sinpeNumber}</strong> ({settings.sinpeName}).
               </p>

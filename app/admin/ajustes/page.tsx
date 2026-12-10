@@ -6,6 +6,8 @@ import { SiteImage } from "@/components/SiteImage";
 import { hashPassword, newSalt } from "@/lib/auth";
 import { getSupabase, useSupabaseBackend } from "@/lib/data/supabase/client";
 import { compressImage } from "@/lib/image";
+import { isCatalogPreview } from "@/lib/data/preview-mode";
+import { syncLocalPreviewCatalog } from "@/lib/data/local/repo";
 import { DEFAULT_SITE_IMAGES } from "@/lib/seed";
 import { useData } from "@/lib/state/data";
 import type { Settings, SiteImages } from "@/lib/types";
@@ -145,7 +147,11 @@ export default function SettingsPage() {
             <button className="btn btn-outline btn-sm" onClick={exportData}>Exportar respaldo</button>
             <button className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>Importar</button>
             <input ref={fileRef} type="file" accept="application/json" className="sr-only" onChange={(e) => { void importData(e.target.files?.[0]); e.target.value = ""; }} />
-            <button className="btn btn-sm border border-error/40 text-error hover:bg-error/5" onClick={async () => { if (confirm("Se borrarán pedidos y productos y se restaurará el catálogo de ejemplo. ¿Continuar?")) { await repo.resetDemo(); setMsg("Catálogo de ejemplo restaurado."); } }}>Restaurar demo</button>
+            {isCatalogPreview ? <button className="btn btn-outline btn-sm" onClick={async () => {
+              if (!confirm("Se reemplazarán los productos y ajustes locales con el catálogo actual de producción. No se modificará la tienda real. ¿Continuar?")) return;
+              try { await syncLocalPreviewCatalog(); setMsg("Catálogo de producción sincronizado en este navegador."); }
+              catch (error) { setMsg(error instanceof Error ? error.message : "No se pudo sincronizar."); }
+            }}>Sincronizar catálogo de producción</button> : <button className="btn btn-sm border border-error/40 text-error hover:bg-error/5" onClick={async () => { if (confirm("Se borrarán pedidos y productos y se restaurará el catálogo de ejemplo. ¿Continuar?")) { await repo.resetDemo(); setMsg("Catálogo de ejemplo restaurado."); } }}>Restaurar demo</button>}
           </div>
         </Card>
       </div>

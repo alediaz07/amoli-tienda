@@ -12,13 +12,15 @@ import type {
 import { StockError, type ManualSaleInput, type NewOrderInput, type Repo } from "../repository";
 import { applyChanges, planReservation } from "../stock";
 import * as idb from "./idb";
+import { isCatalogPreview } from "../preview-mode";
+import { fetchPreviewCatalog } from "../preview-catalog";
 
 interface MetaDoc<T = unknown> {
   id: string;
   value: T;
 }
 
-const CHANNEL = "amoli-data";
+const CHANNEL = isCatalogPreview ? "amoli-preview-data" : "amoli-data";
 
 class LocalRepo implements Repo {
   private listeners = new Set<() => void>();
@@ -44,6 +46,14 @@ class LocalRepo implements Repo {
   private init(): Promise<void> {
     if (!this.ready) {
       this.ready = (async () => {
+        if (isCatalogPreview) {
+          const synced = await idb.get<MetaDoc<number>>("meta", "previewSyncedAt");
+          if (!synced) {
+            const catalog = await fetchPreviewCatalog();
+            await idb.writePreviewCatalog(catalog.products, catalog.settings);
+          }
+          return;
+        }
         const seeded = await idb.get<MetaDoc<boolean>>("meta", "seeded");
         if (!seeded) {
           await idb.putMany("products", buildSeedProducts());
@@ -76,7 +86,7 @@ class LocalRepo implements Repo {
             await idb.put("meta", { id: "seedVersion", value: SEED_VERSION });
           }
         }
-      })();
+      })().catch(error => { this.ready = null; throw error; });
     }
     return this.ready;
   }
@@ -316,8 +326,20 @@ class LocalRepo implements Repo {
     this.changed();
   }
 
+  async syncPreviewCatalog() {
+    if (!isCatalogPreview) throw new Error("Solo disponible en desarrollo.");
+    await this.init();
+    const current = await this.getSettings();
+    const catalog = await fetchPreviewCatalog();
+    await idb.writePreviewCatalog(catalog.products, {
+      ...catalog.settings, adminPasswordHash: current.adminPasswordHash, adminSalt: current.adminSalt,
+    });
+    this.changed();
+  }
+
   async resetDemo() {
     await this.init();
+    if (isCatalogPreview) throw new Error("Usa Sincronizar catálogo para actualizar la copia de prueba.");
     const current = await this.getSettings();
     for (const s of ["products", "orders", "movements", "events"] as const) await idb.clear(s);
     await idb.putMany("products", buildSeedProducts());
@@ -338,4 +360,10 @@ let instance: LocalRepo | null = null;
 export function getLocalRepo(): Repo {
   if (!instance) instance = new LocalRepo();
   return instance;
+}
+
+export async function syncLocalPreviewCatalog() {
+  if (!isCatalogPreview) throw new Error("Solo disponible en desarrollo.");
+  getLocalRepo();
+  await instance!.syncPreviewCatalog();
 }
