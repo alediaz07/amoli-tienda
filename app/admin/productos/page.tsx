@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Empty, PageHeader } from "@/components/admin";
 import { ProductImage } from "@/components/ProductImage";
+import { productPhotoSources } from "@/lib/product-photo-sources";
 import { PhotoMoireEditor } from "@/components/admin/PhotoMoireEditor";
 import { IconClose, IconEdit, IconPlus, IconTrash } from "@/components/ui";
 import { totalStock } from "@/lib/data/stock";
@@ -140,7 +141,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     try{
       // Existing images can be processed without re-uploading their original.
       // The existing catalogue reference is not changed until Apply and Save.
-      const response=await fetch(src,{credentials:"omit"});
+      const response=await fetch(productPhotoSources(src)?.original ?? src,{credentials:"omit"});
       if(!response.ok)throw Error("No se pudo abrir la fotografía.");
       const blob=await response.blob();
       if(!blob.type.startsWith("image/"))throw Error("El archivo no es una imagen compatible.");
@@ -253,7 +254,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
 
           <div>
             <p className="label">Fotos (la primera es la principal)</p>
-            {qualityEnabled && <p className="mb-2 text-xs text-beige">Alta calidad hasta 2.400 px con antialiasing Lanczos. WebP optimizado se conserva sin recomprimir (JPEG alternativo). {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
+            {qualityEnabled && <p className="mb-2 text-xs text-beige">Calidad original: JPEG, PNG y WebP sin recomprimir ni reducir resolución (hasta 35 MB, según el límite de Storage). Antimoiré es opcional. Usa imágenes aptas para publicación: se conservan sus metadatos. {storageEnabled ? "Miniatura automática para Storage." : "Prueba local sin subir archivos a producción."} Reemplaza las fotos antiguas con sus originales para recuperar detalle.</p>}
             {qualityEnabled && <p className="mb-2 text-xs text-beige">Pulsa Antimoiré bajo cualquier foto para abrir el control. Puedes corregir la foto publicada o usar Reemplazar para trabajar con el original de mayor calidad.</p>}
             {photoInfo && <p className="mb-2 text-xs text-beige" role="status">{photoInfo}</p>}
             {busy && <p className="mb-2 text-xs text-beige" role="status">Procesando o guardando. No cierres el editor.</p>}
@@ -270,7 +271,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
                 </div>
                 {qualityEnabled && <label className="mt-1 block cursor-pointer text-center text-[0.65rem] font-semibold text-bordo">Reemplazar<input aria-label={`Reemplazar foto ${i + 1}`} type="file" accept="image/*" disabled={busy || moireIndex!==null} className="sr-only" onChange={event => { void addFiles(event.target.files, i); event.target.value = ""; }} /></label>}
                 {qualityEnabled && !src.startsWith("ph:") && <button type="button" className="btn btn-outline btn-sm mt-1 w-full !px-1" disabled={busy||moireIndex!==null} onClick={()=>void openMoire(i)}>Antimoiré</button>}
-                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : "WebP"} · {pending.current.get(src)!.preserved ? "Original sin recomprimir" : `Q${Math.round(pending.current.get(src)!.quality * 100)}`}</p>}
+                {pending.current.get(src) && <p className="mt-1 text-[0.6rem] leading-tight text-beige" title={`Original: ${pending.current.get(src)!.originalWidth} × ${pending.current.get(src)!.originalHeight}, ${Math.round(pending.current.get(src)!.originalBytes / 1000)} KB`}>{pending.current.get(src)!.fullWidth} × {pending.current.get(src)!.fullHeight} · {Math.round(pending.current.get(src)!.full.size / 1000)} KB · {pending.current.get(src)!.full.type === "image/jpeg" ? "JPEG" : pending.current.get(src)!.full.type === "image/png" ? "PNG" : "WebP"} · {pending.current.get(src)!.preserved ? "Original sin recomprimir" : `Q${Math.round(pending.current.get(src)!.quality * 100)}`}</p>}
                 </div>
               ))}
               <label className="flex h-28 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-bordo/40 text-xs text-bordo hover:bg-white">

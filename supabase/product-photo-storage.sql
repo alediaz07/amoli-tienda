@@ -1,9 +1,9 @@
--- Provision the dedicated photo bucket in the intended project before enabling upload. Production provisioned separately.
+-- Run ONLY in the isolated development Supabase project before enabling the feature.
 -- No changes to public.products, auth, orders, inventory or existing images.
 begin;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('amoli-product-photos', 'amoli-product-photos', true, 3145728, array['image/webp','image/jpeg'])
-on conflict (id) do nothing;
+values ('amoli-product-photos', 'amoli-product-photos', true, 36700160, array['image/webp','image/jpeg','image/png'])
+on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "amoli photo insert own" on storage.objects;
 create policy "amoli photo insert own" on storage.objects for insert to authenticated
