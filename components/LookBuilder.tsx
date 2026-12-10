@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
+import { galleryProductPhoto } from "@/lib/gallery-product-photos";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
 import { ProductImage } from "./ProductImage";
 import { NativePhotoViewer } from "./NativePhotoViewer";
+
+const PHOTO_SIZES = "(min-width: 1232px) 562px, (min-width: 768px) calc(51vw - 70px), 100vw";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -42,6 +45,22 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const total = product.price + (combo ? bolero!.price : 0);
 
   const go = (d: number) => setIdx((x) => (Math.min(x, photos.length - 1) + d + photos.length) % photos.length);
+  const preloadNeighbors = () => {
+    if (photos.length < 2) return;
+    const neighbors = new Set([
+      photos[(i + 1) % photos.length],
+      photos[(i + photos.length - 1) % photos.length],
+    ]);
+    for (const src of neighbors) {
+      const preview = galleryProductPhoto(src);
+      if (!preview) continue;
+      const image = new window.Image();
+      image.fetchPriority = "low";
+      image.sizes = PHOTO_SIZES;
+      image.srcset = preview.srcSet;
+      image.src = preview.src;
+    }
+  };
   const reset = () => { setIdx(0); setMsg(null); };
 
   const addToCart = () => {
@@ -84,7 +103,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes="(min-width: 1232px) 562px, (min-width: 768px) calc(51vw - 70px), 100vw" fullQuality desktopPreview priority={false} key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} fullQuality galleryPreview key={photos[i]} onLoad={preloadNeighbors} />
               {photos.length > 1 && (
                 <>
                   <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>

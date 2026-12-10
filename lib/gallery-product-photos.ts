@@ -1,3 +1,5 @@
+import { productPhotoSources } from "./product-photo-sources";
+
 const PHOTO_FOLDER = "https://ucdpmpwnvwzujqlhldci.supabase.co/storage/v1/object/public/amoli-product-photos/3e7a1a2f-dccb-4a68-9030-5c3fe8bb514a/";
 const publishedPhotos = new Set([
   "3dfb74d8-2904-535a-89c9-f1139964f657",
@@ -43,9 +45,21 @@ const publishedPhotos = new Set([
   "13cd6e13-ae7c-46d5-a599-8a7f6ca045a7",
 ]);
 
-export function desktopProductPhotoSrcSet(src: string) {
-  if (!src.startsWith(PHOTO_FOLDER)) return undefined;
-  const [id, dimensions, filename] = src.slice(PHOTO_FOLDER.length).split("/");
-  if (!publishedPhotos.has(id) || !dimensions || filename !== "full.jpg") return undefined;
-  return [640, 1280].map((width) => `${PHOTO_FOLDER}desktop-v1-${id}-${width}.webp ${width}w`).join(", ");
+export function galleryProductPhoto(src?: string) {
+  if (!src) return undefined;
+  if (src.startsWith(PHOTO_FOLDER)) {
+    const [id, dimensions, filename] = src.slice(PHOTO_FOLDER.length).split("/");
+    if (publishedPhotos.has(id) && dimensions && filename === "full.jpg") {
+      const preview = PHOTO_FOLDER + "desktop-v1-" + id;
+      return {
+        src: preview + "-640.webp",
+        srcSet: `${preview}-640.webp 640w, ${preview}-1280.webp 1280w`,
+      };
+    }
+  }
+
+  const storage = productPhotoSources(src);
+  if (!storage?.gallerySrcSet) return undefined;
+  const firstVariant = storage.gallerySrcSet.split(" ")[0];
+  return { src: firstVariant, srcSet: storage.gallerySrcSet };
 }

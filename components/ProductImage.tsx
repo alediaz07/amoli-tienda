@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Star } from "./ui";
-import { desktopProductPhotoSrcSet } from "@/lib/desktop-product-photos";
+import { galleryProductPhoto } from "@/lib/gallery-product-photos";
 import { productPhotoSources } from "@/lib/product-photo-sources";
 
 /** Imagen de producto: archivo, data-URL subida desde admin, o placeholder "ph:#hex". */
@@ -11,7 +11,9 @@ export function ProductImage({
   priority = false,
   className = "",
   fullQuality = false,
-  desktopPreview = false,
+  galleryPreview = false,
+  eager = false,
+  onLoad,
 }: {
   src?: string;
   alt: string;
@@ -20,7 +22,9 @@ export function ProductImage({
   className?: string;
   /** Large gallery images must never select the thumbnail. */
   fullQuality?: boolean;
-  desktopPreview?: boolean;
+  galleryPreview?: boolean;
+  eager?: boolean;
+  onLoad?: () => void;
 }) {
   if (!src || src.startsWith("ph:")) {
     const hex = src?.startsWith("ph:") ? src.slice(3) : "#4A0F22";
@@ -37,22 +41,23 @@ export function ProductImage({
       </div>
     );
   }
+  const preview = galleryPreview ? galleryProductPhoto(src) : undefined;
   const storage = productPhotoSources(src);
-  if (storage) {
-    const desktopSrcSet = desktopPreview ? desktopProductPhotoSrcSet(src) : undefined;
-    const originalImage = (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={storage.full} srcSet={fullQuality ? undefined : storage.srcSet} sizes={fullQuality ? undefined : sizes} alt={alt}
-        loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
-        decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />
-    );
-    if (!desktopSrcSet) return originalImage;
-
+  if (preview || storage) {
+    const srcSet = preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
     return (
-      <picture>
-        <source media="(min-width: 768px) and (hover: hover) and (pointer: fine)" srcSet={desktopSrcSet} sizes={sizes} />
-        {originalImage}
-      </picture>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        sizes={srcSet ? sizes : undefined}
+        srcSet={srcSet}
+        src={preview?.src ?? src}
+        alt={alt}
+        loading={priority || (eager && (!galleryPreview || preview)) ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
+        onLoad={onLoad}
+        className={`absolute inset-0 h-full w-full object-cover ${className}`}
+      />
     );
   }
   const unopt = src.startsWith("data:") || src.startsWith("blob:") || fullQuality;
@@ -63,6 +68,7 @@ export function ProductImage({
       fill
       sizes={sizes}
       priority={priority}
+      onLoad={onLoad}
       unoptimized={unopt}
       className={`object-cover ${className}`}
     />
