@@ -9,12 +9,15 @@ export function ProductImage({
   sizes = "(max-width:768px) 50vw, 25vw",
   priority = false,
   className = "",
+  fullQuality = false,
 }: {
   src?: string;
   alt: string;
   sizes?: string;
   priority?: boolean;
   className?: string;
+  /** Large gallery images must never select the thumbnail. */
+  fullQuality?: boolean;
 }) {
   if (!src || src.startsWith("ph:")) {
     const hex = src?.startsWith("ph:") ? src.slice(3) : "#4A0F22";
@@ -35,11 +38,11 @@ export function ProductImage({
   if (storage) {
     // Pre-generated variants: no paid image transformations and no Next.js proxy.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={storage.full} srcSet={storage.srcSet} sizes={sizes} alt={alt}
+    return <img src={storage.full} srcSet={fullQuality ? undefined : storage.srcSet} sizes={fullQuality ? undefined : sizes} alt={alt}
       loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
       decoding="async" className={`absolute inset-0 h-full w-full object-cover ${className}`} />;
   }
-  const unopt = src.startsWith("data:") || src.startsWith("blob:");
+  const unopt = src.startsWith("data:") || src.startsWith("blob:") || fullQuality;
   return (
     <Image
       src={src}

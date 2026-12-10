@@ -1,10 +1,11 @@
 import { getSupabase, useSupabaseBackend } from "./data/supabase/client";
 import { PRODUCT_PHOTO_BUCKET } from "./product-photo-sources";
-import { isCatalogPreview } from "./data/preview-mode";
-import { photoDimensions, PRODUCT_PHOTO_PROFILE } from "./product-photo-profile";
+import { photoDimensions, PRODUCT_PHOTO_PROFILE, canPreserveWebP } from "./product-photo-profile";
+import { lanczosResize } from "./photo-resample";
 
-export const productPhotoStorageEnabled = useSupabaseBackend && process.env.NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE === "true";
-export const productPhotoQualityEnabled = isCatalogPreview || productPhotoStorageEnabled;
+// Production Supabase bucket is provisioned. Explicit false is an emergency opt-out.
+export const productPhotoStorageEnabled = useSupabaseBackend && process.env.NEXT_PUBLIC_PRODUCT_IMAGE_STORAGE !== "false";
+export const productPhotoQualityEnabled = !useSupabaseBackend || productPhotoStorageEnabled;
 const MAX_INPUT = 35 * 1024 * 1024;
 const MAX_OUTPUT = 3 * 1024 * 1024;
 export interface PreparedPhoto {
@@ -18,16 +19,38 @@ export interface PreparedPhoto {
   originalWidth: number;
   originalHeight: number;
   originalBytes: number;
+  preserved: boolean;
   id: string;
   uploaded?: string;
 }
-function canvasBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob(blob => {
-    if (!blob || blob.type !== "image/webp") reject(new Error("Este navegador no permite generar WebP. Utiliza una versión actualizada."));
-    else resolve(blob);
-  }, "image/webp", quality));
+/** Bound memory on mobile. For very large originals only, perform a preliminary
+ * native reduction before the explicit low-pass filter. */
+function drawAntialiased(bitmap: ImageBitmap, canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+  if(bitmap.width===canvas.width && bitmap.height===canvas.height) {
+    context.drawImage(bitmap,0,0);return;
+  }
+  const source=document.createElement("canvas");
+  const dim=photoDimensions(bitmap.width,bitmap.height,4096);
+  source.width=dim.width;source.height=dim.height;
+  try {
+    const ctx=source.getContext("2d",{willReadFrequently:true});
+    if(!ctx) throw new Error("No se pudo preparar el remuestreo.");
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+    ctx.drawImage(bitmap,0,0,dim.width,dim.height);
+    const pixels=ctx.getImageData(0,0,dim.width,dim.height);
+    const filtered=lanczosResize(pixels.data,dim.width,dim.height,canvas.width,canvas.height);
+    const result=context.createImageData(canvas.width,canvas.height);
+    result.data.set(filtered);
+    context.putImageData(result,0,0);
+  } finally {source.width=1;source.height=1;}
 }
-async function encode(bitmap: ImageBitmap, side: number, qualities: number[], target: number) {
+function canvasBlob(canvas: HTMLCanvasElement, quality: number, mime: "image/webp" | "image/jpeg"): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (blob?.type === mime) resolve(blob);
+    else reject(new Error("El navegador no admite este formato."));
+  }, mime, quality));
+}
+async function encode(bitmap: ImageBitmap, side: number, qualities: number[], target: number, mime: "image/webp" | "image/jpeg" = "image/webp") {
   const { width: targetWidth, height: targetHeight } = photoDimensions(bitmap.width, bitmap.height, side);
   const canvas = document.createElement("canvas");
   canvas.width = targetWidth;
@@ -38,11 +61,12 @@ async function encode(bitmap: ImageBitmap, side: number, qualities: number[], ta
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = "high";
   try {
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    drawAntialiased(bitmap, canvas, context);
+    if (mime === "image/jpeg") { context.save(); context.globalCompositeOperation = "destination-over"; context.fillStyle = "#ffffff"; context.fillRect(0, 0, canvas.width, canvas.height); context.restore(); }
     let blob: Blob | undefined;
     let quality = qualities[0];
     for (const q of qualities) {
-      blob = await canvasBlob(canvas, q);
+      blob = await canvasBlob(canvas, q, mime);
       quality = q;
       if (blob.size <= target) break;
     }
@@ -65,30 +89,38 @@ export async function prepareProductPhoto(file: File): Promise<PreparedPhoto> {
   catch { throw new Error("Formato de imagen no compatible. Prueba JPEG, PNG o WebP."); }
   try {
     const profile = PRODUCT_PHOTO_PROFILE;
-    const full = await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget);
-    const thumb = await encode(bitmap, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget);
+    // Some Safari/iOS versions decode WebP but cannot encode it in Canvas.
+    const probe = document.createElement("canvas");
+    let mime: "image/webp" | "image/jpeg" = "image/webp";
+    try { await canvasBlob(probe, 0.9, "image/webp"); } catch { mime = "image/jpeg"; }
+    const preserved = canPreserveWebP(file.type, file.size, bitmap.width, bitmap.height);
+    // Keep the exact original bytes when the already-optimized WebP fits the profile.
+    const full = preserved ? { blob: file, width: bitmap.width, height: bitmap.height, quality: 1 } : await encode(bitmap, profile.fullSide, [...profile.fullQualities], profile.fullTarget, mime);
+    const thumb = await encode(bitmap, profile.thumbSide, [...profile.thumbQualities], profile.thumbTarget, mime);
     // Each selection has its own stable ID for retry without overwriting other photos.
     const id = crypto.randomUUID();
-    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, id };
+    return { preview: await previewData(full.blob), full: full.blob, thumb: thumb.blob, fullWidth: full.width, fullHeight: full.height, thumbWidth: thumb.width, quality: full.quality, originalWidth: bitmap.width, originalHeight: bitmap.height, originalBytes: file.size, preserved, id };
   } finally { bitmap.close(); }
 }
 export async function uploadProductPhoto(photo: PreparedPhoto): Promise<string> {
-  // Development uses the exact same optimized bytes, saved by the existing local repo.
-  // Never call production Storage or Auth from a preview.
-  if (isCatalogPreview) return photo.preview;
+  // Local demo keeps its existing independent repository.
+  if (!useSupabaseBackend) return photo.preview;
   if (!productPhotoStorageEnabled) throw new Error("Storage no está habilitado.");
   if (photo.uploaded) return photo.uploaded;
   const sb = getSupabase();
   const { data, error: authError } = await sb.auth.getUser();
   if (authError || !data.user || data.user.is_anonymous) throw new Error("Inicia sesión nuevamente para subir fotografías.");
   const bucket = sb.storage.from(PRODUCT_PHOTO_BUCKET);
-  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}/`;
-  const fullPath = prefix + "full.webp", thumbPath = prefix + "thumb.webp";
+  const extension = photo.full.type === "image/jpeg" ? "jpg" : "webp";
+  const thumbExt = photo.thumb.type === "image/jpeg" ? "jpg" : "webp";
+  const suffix = extension === thumbExt ? "" : "-" + thumbExt;
+  const prefix = `${data.user.id}/${photo.id}/${photo.fullWidth}-${photo.thumbWidth}${suffix}/`;
+  const fullPath = prefix + "full." + extension, thumbPath = prefix + "thumb." + thumbExt;
   // Retries use unique per-selection paths. No existing product files are overwritten.
-  const options = { contentType: "image/webp", cacheControl: "31536000", upsert: false };
+  const options = { contentType: photo.full.type, cacheControl: "31536000", upsert: false };
   const full = await bucket.upload(fullPath, photo.full, options);
   if (full.error) throw new Error("No se pudo subir la foto: " + full.error.message);
-  const thumb = await bucket.upload(thumbPath, photo.thumb, options);
+  const thumb = await bucket.upload(thumbPath, photo.thumb, { ...options, contentType: photo.thumb.type });
   if (thumb.error) {
     await bucket.remove([fullPath]);
     throw new Error("No se pudo subir la miniatura: " + thumb.error.message);
