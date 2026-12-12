@@ -9,6 +9,7 @@ export function PhotoMoireEditor({photo,existing=false,onApply,onClose}:{photo:P
  const [strokes,setStrokes]=useState<BrushStroke[]>(photo.moire.strokes??[]);
  const [radius,setRadius]=useState(.045);
  const [original,setOriginal]=useState("");
+ const [comparisonUrl,setComparisonUrl]=useState("");
  const [result,setResult]=useState<PreparedPhoto|null>(null);
  const [zoom,setZoom]=useState(100);
  const [split,setSplit]=useState(50);
@@ -30,6 +31,12 @@ export function PhotoMoireEditor({photo,existing=false,onApply,onClose}:{photo:P
  const resetZoom=()=>{setZoom(100);viewportRef.current?.scrollTo({left:0,top:0});};
  const beginPaint=()=>{setTool("paint");resetZoom();};
  useEffect(()=>{const url=URL.createObjectURL(photo.source);setOriginal(url);return()=>URL.revokeObjectURL(url);},[photo.source]);
+ useEffect(()=>{
+  if(!result)return;
+  const url=URL.createObjectURL(result.full);
+  setComparisonUrl(url);
+  return()=>URL.revokeObjectURL(url);
+ },[result]);
  const invalidate=()=>{setResult(null);setErr("");};
  const point=(event:PointerEvent<HTMLDivElement>):BrushPoint=>{
   const r=event.currentTarget.getBoundingClientRect();
@@ -74,7 +81,7 @@ export function PhotoMoireEditor({photo,existing=false,onApply,onClose}:{photo:P
  {/* eslint-disable-next-line @next/next/no-img-element */}
  {original&&<img src={original} alt="Antes de la corrección" draggable={false} className="absolute inset-0 h-full w-full object-contain"/>}
  {/* eslint-disable-next-line @next/next/no-img-element */}
- {result&&tool==="compare"&&<img src={result.preview} alt="Después de la corrección" draggable={false} className="absolute inset-0 h-full w-full object-contain" style={{clipPath:`inset(0 0 0 ${split}%)`}}/>}
+ {result&&comparisonUrl&&tool==="compare"&&<img src={comparisonUrl} alt="Después de la corrección" draggable={false} className="absolute inset-0 h-full w-full object-contain" style={{clipPath:`inset(0 0 0 ${split}%)`}}/>}
  {result&&tool==="compare"&&<div className="absolute inset-y-0 w-0.5 bg-white shadow pointer-events-none" style={{left:split+"%"}}/>}
  {mode==="manual"&&tool==="paint"&&<svg viewBox={`0 0 ${width} ${height}`} className="pointer-events-none absolute inset-0 h-full w-full" style={{opacity:.45}}>
  {strokes.map((stroke,i)=>{const r=stroke.radius*Math.min(width,height);const first=stroke.points[0];return <g key={i} fill="#e2a2bf" stroke="#e2a2bf" strokeWidth={2*r} strokeLinecap="round" strokeLinejoin="round">{first&&stroke.points.length===1?<circle cx={first.x*width} cy={first.y*height} r={r} stroke="none"/>:<polyline fill="none" points={stroke.points.map(p=>`${p.x*width},${p.y*height}`).join(" ")}/>}</g>})}
