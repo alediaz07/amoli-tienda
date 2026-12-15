@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "./ui";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type ImageLoadProps = {
@@ -62,10 +63,10 @@ export function ImageLoadFrame({ children, onReady, immediate = false }: {
         style: { opacity: status === "ready" ? 1 : 0, transition: "opacity 350ms ease" },
       })}
       {status !== "ready" && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#f4efea]" role="status">
+        <span className={`pointer-events-none absolute inset-0 flex items-center justify-center ${status === "loading" ? "bg-[#4A0F22]" : "bg-[#f4efea]"}`} role="status">
           {status === "loading" ? (
             <>
-              <span aria-hidden="true" className="h-7 w-7 animate-spin rounded-full border-2 border-[#39000f]/15 border-t-[#39000f] motion-reduce:animate-none" />
+              <Star size={72} className={`relative max-h-[50%] max-w-[50%] ${immediate || visible ? "twinkle motion-reduce:animate-none" : ""}`} />
               <span className="sr-only">Cargando imagen</span>
             </>
           ) : (
