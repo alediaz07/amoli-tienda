@@ -41,6 +41,8 @@ export interface ManualSaleInput {
 export interface Repo {
   // Catálogo
   listProducts(): Promise<Product[]>;
+  /** Public catalog excludes embedded model cutouts. Full records remain available to admin. */
+  listStorefrontProducts?(): Promise<Product[]>;
   saveProduct(p: Product): Promise<void>;
   deleteProduct(id: string): Promise<void>;
   // Inventario
