@@ -60,7 +60,7 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
                 disabled={out}
                 onClick={() => add(p, v)}
                 aria-label={`Agregar ${p.name}, talla ${v.size}${out ? ", agotada" : ""}`}
-                className="h-8 min-w-8 rounded-full border border-white/25 px-2 text-[0.7rem] font-semibold text-white transition hover:border-transparent hover:bg-white hover:text-bordo disabled:cursor-not-allowed disabled:text-white/25 disabled:line-through disabled:hover:bg-transparent disabled:hover:text-white/25"
+                className="h-8 min-w-8 rounded-full border border-white/25 bg-bordo px-2 text-[0.7rem] font-semibold text-white transition-transform enabled:hover:scale-105 enabled:active:scale-110 focus-visible:ring-2 focus-visible:ring-oro-claro focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:line-through motion-reduce:transition-none"
               >
                 {v.size}
               </button>
