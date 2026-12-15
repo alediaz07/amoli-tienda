@@ -29,7 +29,7 @@ export function SiteImage({
 }) {
   if (src === DEFAULT_HERO_PATH) {
     return (
-      <ImageLoadFrame key={src}>{(loadProps) => (
+      <ImageLoadFrame key={src} immediate={priority}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...loadProps}
@@ -48,7 +48,7 @@ export function SiteImage({
   }
 
   return (
-    <ImageLoadFrame key={src}>{(loadProps) => (
+    <ImageLoadFrame key={src} immediate={priority}>{(loadProps) => (
     <Image
       {...loadProps}
       src={src}
