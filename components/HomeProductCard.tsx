@@ -14,9 +14,10 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
   const { add } = useCart();
   const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
   const status = availability(p);
-  const firstColor = p.variants[0]?.color;
+  const colors = Array.from(new Map(p.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(p.id === "p4" && name === "Dusty pink" && !p.colorImages?.[name]?.length));
+
+  const firstColor = colors[0]?.[0];
   const sizes = p.variants.filter((v) => v.color === firstColor);
-  const colors = Array.from(new Map(p.variants.map((v) => [v.color, v.colorHex])).entries());
 
   return (
     <article className="group">
