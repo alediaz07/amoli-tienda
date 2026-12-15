@@ -20,10 +20,10 @@ export function ImageLoadFrame({ children, onReady }: {
   const callback = useRef(onReady);
   callback.current = onReady;
 
-  const finish = useCallback(async (image: HTMLImageElement) => {
-    if (!image.naturalWidth) return;
-    try { await image.decode(); } catch { /* Some browsers reject decode for an already loaded image. */ }
-    if (element.current !== image || !image.naturalWidth || completed.current) return;
+  const finish = useCallback((image: HTMLImageElement) => {
+    // The load event and complete/naturalWidth cover cached and downloaded images.
+    // Avoid forcing decoded copies of large originals into memory on iOS.
+    if (element.current !== image || !image.complete || !image.naturalWidth || completed.current) return;
     completed.current = true;
     setStatus("ready");
     callback.current?.();
