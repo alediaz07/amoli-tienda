@@ -49,7 +49,7 @@ export function ProductImage({
   if (preview || storage) {
     const srcSet = preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
     return (
-      <ImageLoadFrame key={src} onReady={onLoad}>{(loadProps) => (
+      <ImageLoadFrame key={src} onReady={onLoad} immediate={priority || eager}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...loadProps}
@@ -57,8 +57,8 @@ export function ProductImage({
         srcSet={srcSet}
         src={preview?.src ?? src}
         alt={alt}
-        loading={priority || (eager && (!galleryPreview || preview)) ? "eager" : "lazy"}
-        fetchPriority={priority ? "high" : "auto"}
+        loading={priority || eager ? "eager" : "lazy"}
+        fetchPriority={priority || eager ? "high" : "auto"}
         decoding="async"
         className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
       />
@@ -67,7 +67,7 @@ export function ProductImage({
   }
   const unopt = src.startsWith("data:") || src.startsWith("blob:") || fullQuality;
   return (
-    <ImageLoadFrame key={src} onReady={onLoad}>{(loadProps) => (
+    <ImageLoadFrame key={src} onReady={onLoad} immediate={priority || eager}>{(loadProps) => (
     <Image
       {...loadProps}
       src={src}
@@ -75,6 +75,8 @@ export function ProductImage({
       fill
       sizes={sizes}
       priority={priority}
+      loading={priority || eager ? "eager" : "lazy"}
+      fetchPriority={priority || eager ? "high" : "auto"}
       unoptimized={unopt}
       className={`amoli-image-reveal object-cover ${className}`}
     />
