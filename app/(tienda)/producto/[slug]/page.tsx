@@ -95,7 +95,7 @@ export default function ProductPage() {
   const handleAdd = () => {
     if (!variant) {
       setShowError(true);
-      sizeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      sizeRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
       return;
     }
     if (!canAdd) return;
@@ -104,7 +104,7 @@ export default function ProductPage() {
 
   const onScroll = () => {
     const el = galleryRef.current;
-    if (el) setImgIdx(Math.round(el.scrollLeft / el.clientWidth));
+    if (el && el.clientWidth > 0) setImgIdx(Math.max(0, Math.min(gallery.length - 1, Math.round(el.scrollLeft / el.clientWidth))));
   };
 
   const askUrl = whatsappUrl(settings.whatsappNumber, `Hola AMOLÍ 💛, tengo una consulta sobre ${product.name}.`);
@@ -130,7 +130,11 @@ export default function ProductPage() {
             <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
-                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview priority={i === 0} eager={Math.abs(i - imgIdx) <= 1} />
+                  {i === imgIdx ? (
+                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview eager />
+                  ) : (
+                    <div className="absolute inset-0 bg-arena" aria-hidden="true" />
+                  )}
                 </div>
               ))}
             </div>
