@@ -58,6 +58,14 @@ class SupabaseRepo implements Repo {
     if (error) throw error;
     return (data ?? []).map((r) => ({ ...(r.data as Product), id: r.id }));
   }
+  async listStorefrontProducts(): Promise<Product[]> {
+    const { data, error } = await this.db.from("products")
+      .select("id,slug:data->slug,name:data->name,category:data->category,tagline:data->tagline,description:data->description,details:data->details,fabric:data->fabric,price:data->price,compareAt:data->compareAt,images:data->images,colorImages:data->colorImages,rail:data->rail,featured:data->featured,isNew:data->isNew,active:data->active,lowStockThreshold:data->lowStockThreshold,variants:data->variants,createdAt:data->createdAt")
+      .order("created_at");
+    if (error) throw error;
+    return (data ?? []) as unknown as Product[];
+  }
+
   async saveProduct(p: Product) {
     const { error } = await this.db.from("products").upsert({ id: p.id, data: p, created_at: p.createdAt });
     if (error) throw error;
