@@ -39,12 +39,16 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const canBolero = !!bolero && product !== bolero && norm(product.name).includes("flare") && norm(activeColor) === "petroleo";
   const combo = canBolero && withBolero;
   const photos = combo ? bolero!.images : product.colorImages?.[activeColor] ?? product.images;
-  const i = Math.min(idx, photos.length - 1);
+  const i = Math.max(0, Math.min(idx, photos.length - 1));
+  const missingPhoto = photos.length === 0;
   const sizes = ALL_SIZES.map((s) => product.variants.find((v) => v.color === activeColor && v.size === s)).filter(Boolean) as Product["variants"];
   const total = product.price + (combo ? bolero!.price : 0);
 
-  const go = (d: number) => setIdx((x) => (Math.min(x, photos.length - 1) + d + photos.length) % photos.length);
-  const reset = () => { setIdx(0); setMsg(null); };
+  const go = (d: number) => {
+    if (photos.length < 2) return;
+    setIdx((x) => (Math.min(x, photos.length - 1) + d + photos.length) % photos.length);
+  };
+  const reset = () => { setIdx(0); setMsg(null); setNativePhoto(null); touch.current = null; };
 
   const addToCart = () => {
     const v = sizes.find((x) => x.size === size);
@@ -86,7 +90,14 @@ export function LookBuilder({ products }: { products: Product[] }) {
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
+              {missingPhoto ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-arena px-6 text-center text-bordo" role="status">
+                  <p className="text-sm font-medium">Foto de {activeColor} pendiente</p>
+                  <p className="max-w-xs text-xs text-beige">Todavía no hay una foto disponible de este color.</p>
+                </div>
+              ) : (
               <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} fullQuality galleryPreview key={photos[i]} />
+              )}
               {photos.length > 1 && (
                 <>
                   <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
