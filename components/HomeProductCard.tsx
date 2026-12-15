@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import type { Product } from "@/lib/types";
@@ -11,6 +12,7 @@ import { ProductImage } from "./ProductImage";
 /** Tarjeta del inicio: foto con zoom al pasar el cursor, segunda foto, y compra rápida por talla. */
 export function HomeProductCard({ product: p, priority = false }: { product: Product; priority?: boolean }) {
   const { add } = useCart();
+  const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
   const status = availability(p);
   const firstColor = p.variants[0]?.color;
   const sizes = p.variants.filter((v) => v.color === firstColor);
@@ -18,11 +20,11 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
 
   return (
     <article className="group">
-      <Link href={`/producto/${p.slug}`} className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]" aria-label={`${p.name}, ${colones(p.price)}`}>
+      <Link href={`/producto/${p.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(p.images[1]); }} onFocus={() => setRequestedPhoto(p.images[1])} className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]" aria-label={`${p.name}, ${colones(p.price)}`}>
         <div className="absolute inset-0 transition-transform duration-[900ms] ease-out group-hover:scale-[1.07]">
           <ProductImage src={p.images[0]} alt={p.name} priority={priority} sizes="(max-width:768px) 50vw, 25vw" />
         </div>
-        {p.images[1] && (
+        {p.images[1] && requestedPhoto === p.images[1] && (
           <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden">
             <ProductImage src={p.images[1]} alt="" sizes="25vw" />
           </div>
