@@ -47,7 +47,11 @@ export default function ProductPage() {
   }, [product, activeColor]);
 
   const variant = sizes.find((v) => v.size === size) ?? null;
-  const gallery = (activeColor && product?.colorImages?.[activeColor]) || product?.images || [];
+  const colorGallery = activeColor ? product?.colorImages?.[activeColor] : undefined;
+  const missingColorPhoto = colorGallery?.length === 0;
+  const gallery = missingColorPhoto
+    ? [`ph:${colors.find(([name]) => name === activeColor)?.[1] ?? "#eeeeee"}`]
+    : colorGallery ?? product?.images ?? [];
 
   useEffect(() => {
     // Si al cambiar de color la talla ya no existe/está agotada, la limpiamos.
@@ -123,14 +127,15 @@ export default function ProductPage() {
                 <button type="button" onClick={() => setNativePhoto(gallery[imgIdx])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
               </div>
             )}
-            <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
+            <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
                   <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview priority={i === 0} eager={Math.abs(i - imgIdx) <= 1} />
                 </div>
               ))}
             </div>
-            {gallery.length > 1 && (
+            {missingColorPhoto && <p className="mt-3 text-sm text-beige">Foto de este color no disponible todavía.</p>}
+          {gallery.length > 1 && (
               <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5 md:hidden">
                 {gallery.map((_, i) => (
                   <span key={i} className={`h-1.5 rounded-full transition-all ${imgIdx === i ? "w-6 bg-bordo" : "w-1.5 bg-bordo/35"}`} />
@@ -167,7 +172,7 @@ export default function ProductPage() {
             <p className="label">Color: <span className="font-medium normal-case tracking-normal text-beige">{activeColor}</span></p>
             <div className="flex flex-wrap gap-3">
               {colors.map(([name, hex]) => (
-                <button key={name} onClick={() => { setColor(name); setImgIdx(0); galleryRef.current?.scrollTo({ left: 0 }); }} aria-label={name} aria-pressed={activeColor === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
+                <button key={name} onClick={() => { setColor(name); setImgIdx(0); setNativePhoto(null); galleryRef.current?.scrollTo({ left: 0, behavior: "instant" }); }} aria-label={name} aria-pressed={activeColor === name} title={name} className={`h-11 w-11 rounded-full border-2 p-[3px] transition ${activeColor === name ? "border-bordo" : "border-transparent hover:border-linea"}`}>
                   <span className="block h-full w-full rounded-full ring-1 ring-linea" style={{ background: hex }} />
                 </button>
               ))}
