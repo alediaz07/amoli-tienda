@@ -35,10 +35,10 @@ export default function ProductPage() {
   }, [product?.id]);
 
   const colors = useMemo(
-    () => (product ? Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()) : []),
+    () => (product ? Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length)) : []),
     [product],
   );
-  const activeColor = color ?? colors[0]?.[0] ?? null;
+  const activeColor = colors.find(([name]) => name === color)?.[0] ?? colors[0]?.[0] ?? null;
 
   const sizes = useMemo(() => {
     if (!product || !activeColor) return [];
