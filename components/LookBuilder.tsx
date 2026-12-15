@@ -34,7 +34,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const product = list.find((p) => p.id === pid) ?? mainList[0];
   if (!product) return null;
 
-  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
+  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length));
   const activeColor = colors.find(([c]) => c === color)?.[0] ?? colors[0]?.[0] ?? "";
   const canBolero = !!bolero && product !== bolero && norm(product.name).includes("flare") && norm(activeColor) === "petroleo";
   const combo = canBolero && withBolero;
