@@ -1,3 +1,6 @@
+"use client";
+
+import { ImageLoadFrame } from "./ImageLoadFrame";
 import Image from "next/image";
 import { Star } from "./ui";
 import { galleryProductPhoto } from "@/lib/gallery-product-photos";
@@ -46,8 +49,10 @@ export function ProductImage({
   if (preview || storage) {
     const srcSet = preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
     return (
+      <ImageLoadFrame key={src} onReady={onLoad}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        {...loadProps}
         sizes={srcSet ? sizes : undefined}
         srcSet={srcSet}
         src={preview?.src ?? src}
@@ -55,22 +60,24 @@ export function ProductImage({
         loading={priority || (eager && (!galleryPreview || preview)) ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
-        onLoad={onLoad}
-        className={`absolute inset-0 h-full w-full object-cover ${className}`}
+        className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
       />
+      )}</ImageLoadFrame>
     );
   }
   const unopt = src.startsWith("data:") || src.startsWith("blob:") || fullQuality;
   return (
+    <ImageLoadFrame key={src} onReady={onLoad}>{(loadProps) => (
     <Image
+      {...loadProps}
       src={src}
       alt={alt}
       fill
       sizes={sizes}
       priority={priority}
-      onLoad={onLoad}
       unoptimized={unopt}
-      className={`object-cover ${className}`}
+      className={`amoli-image-reveal object-cover ${className}`}
     />
+    )}</ImageLoadFrame>
   );
 }
