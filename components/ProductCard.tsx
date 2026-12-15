@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { colones } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -15,13 +18,14 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const status = availability(product);
   const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
   const second = product.images[1];
+  const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
   return (
-    <Link href={`/producto/${product.slug}`} className="group block min-w-0" aria-label={`${product.name}, ${colones(product.price)}`}>
+    <Link href={`/producto/${product.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(second); }} onFocus={() => setRequestedPhoto(second)} className="group block min-w-0" aria-label={`${product.name}, ${colones(product.price)}`}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-arena">
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
           <ProductImage src={product.images[0]} alt={product.name} priority={priority} />
         </div>
-        {second && (
+        {second && requestedPhoto === second && (
           <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden">
             <ProductImage src={second} alt="" />
           </div>
