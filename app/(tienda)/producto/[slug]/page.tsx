@@ -201,7 +201,7 @@ export default function ProductPage() {
                     onClick={() => { setSize(v.size); setShowError(false); }}
                     aria-pressed={size === v.size}
                     aria-label={`Talla ${v.size}${out ? ", agotada" : ""}`}
-                    className={`relative h-12 min-w-14 rounded-full border px-4 text-sm font-semibold transition ${size === v.size ? "border-bordo bg-bordo text-white" : out ? "cursor-not-allowed border-linea bg-transparent text-beige/60" : "border-linea bg-papel text-bordo hover:border-bordo"}`}
+                    className={`relative h-12 min-w-14 px-4 rounded-full border border-bordo bg-bordo text-sm font-semibold text-white transition-[transform,box-shadow,opacity] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordo focus-visible:ring-offset-2 ${size === v.size ? "z-10 scale-110 ring-4 ring-bordo/25 ring-offset-2 ring-offset-crema shadow-md" : "enabled:hover:scale-105"} ${out ? "cursor-not-allowed opacity-40 line-through" : ""}`}
                   >
                     <span className={out ? "line-through" : ""}>{v.size}</span>
                   </button>
