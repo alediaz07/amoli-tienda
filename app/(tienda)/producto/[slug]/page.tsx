@@ -116,14 +116,7 @@ export default function ProductPage() {
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-14">
         {/* GALERÍA */}
-        <div className="md:flex md:gap-4">
-          <div className="hidden shrink-0 flex-col gap-3 md:flex" aria-label="Miniaturas">
-            {gallery.map((src, i) => (
-              <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "smooth" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative h-24 w-20 overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                <ProductImage src={src} alt="" sizes="80px" />
-              </button>
-            ))}
-          </div>
+        <div className="min-w-0 self-start">
           <div className="relative min-w-0 flex-1">
             {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && (
               <div className="mb-3 hidden justify-end md:flex">
@@ -133,7 +126,7 @@ export default function ProductPage() {
             <div ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
-                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 526px, (min-width: 768px) calc(53.5vw - 160px), 100vw" fullQuality galleryPreview priority={i === 0} eager={Math.abs(i - imgIdx) <= 1} />
+                  <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview priority={i === 0} eager={Math.abs(i - imgIdx) <= 1} />
                 </div>
               ))}
             </div>
@@ -148,6 +141,15 @@ export default function ProductPage() {
             {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={()=>setNativePhoto(null)}/>}
             {product.isNew && <span className="absolute left-4 top-4 rounded-full bg-bordo px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
           </div>
+          {gallery.length > 1 && (
+          <div className="mt-3 grid max-h-44 grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto overscroll-contain p-1 md:max-h-52" aria-label="Miniaturas">
+            {gallery.map((src, i) => (
+              <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "smooth" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative aspect-[4/5] w-full overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                <ProductImage src={src} alt="" sizes="80px" />
+              </button>
+            ))}
+          </div>
+          )}
         </div>
 
         {/* INFO */}
