@@ -16,7 +16,7 @@ export function availability(p: Product): "agotado" | "ultimas" | "ok" {
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const status = availability(product);
-  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
+  const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length));
   const second = product.images[1];
   const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
   return (
