@@ -1,3 +1,6 @@
+"use client";
+
+import { ImageLoadFrame } from "./ImageLoadFrame";
 import Image from "next/image";
 
 const DEFAULT_HERO_PATH = "/catalog/portada.webp";
@@ -26,8 +29,10 @@ export function SiteImage({
 }) {
   if (src === DEFAULT_HERO_PATH) {
     return (
+      <ImageLoadFrame key={src}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        {...loadProps}
         src={HERO_BASE + "-1440.webp"}
         srcSet={HERO_SRC_SET}
         sizes={sizes}
@@ -35,22 +40,26 @@ export function SiteImage({
         fetchPriority={priority ? "high" : "auto"}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
-        className={`absolute inset-0 h-full w-full object-cover ${className}`}
-        style={style}
+        className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
+        style={{ ...style, ...loadProps.style }}
       />
+      )}</ImageLoadFrame>
     );
   }
 
   return (
+    <ImageLoadFrame key={src}>{(loadProps) => (
     <Image
+      {...loadProps}
       src={src}
       alt={alt}
       fill
       sizes={sizes}
       priority={priority}
       unoptimized={src.startsWith("data:") || src.startsWith("blob:")}
-      className={`object-cover ${className}`}
-      style={style}
+      className={`amoli-image-reveal object-cover ${className}`}
+      style={{ ...style, ...loadProps.style }}
     />
+    )}</ImageLoadFrame>
   );
 }
