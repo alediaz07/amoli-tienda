@@ -57,7 +57,7 @@ export function AvailabilityPanel({ product, initialColor, onClose }: { product:
           {sizes.map((v) => {
             const out = v.stock === 0 && !v.preorder;
             return (
-              <button key={v.id} disabled={out} onClick={() => { setSize(v.size); setNeedSize(false); }} aria-pressed={size === v.size} aria-label={`Talla ${v.size}${out ? ", agotada" : ""}`} className={`h-11 min-w-12 rounded-full border px-3 text-sm font-semibold transition ${size === v.size ? "border-bordo bg-bordo text-white" : out ? "cursor-not-allowed border-bordo/10 text-bordo/30 line-through" : "border-bordo/25 bg-white/60 hover:border-bordo"}`}>
+              <button key={v.id} disabled={out} onClick={() => { setSize(v.size); setNeedSize(false); }} aria-pressed={size === v.size} aria-label={`Talla ${v.size}${out ? ", agotada" : ""}`} className={`relative h-11 min-w-12 px-3 rounded-full border border-bordo bg-bordo text-sm font-semibold text-white transition-[transform,box-shadow,opacity] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordo focus-visible:ring-offset-2 ${size === v.size ? "z-10 scale-110 ring-4 ring-bordo/25 ring-offset-2 ring-offset-crema shadow-md" : "enabled:hover:scale-105"} ${out ? "cursor-not-allowed opacity-40 line-through" : ""}`}>
                 {v.size}
               </button>
             );
