@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { getRepo } from "../data";
 import type { Repo } from "../data/repository";
 import { DEFAULT_SETTINGS } from "../seed";
@@ -17,23 +18,41 @@ const Ctx = createContext<DataCtx | null>(null);
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const repo = useMemo(() => getRepo(), []);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    const [p, s] = await Promise.all([repo.listProducts(), repo.getSettings()]);
-    setProducts(p);
-    setSettings(s);
-    setLoading(false);
-  }, [repo]);
+  const pathname = usePathname();
+  const fullCatalog = pathname?.startsWith("/admin") || pathname === "/demo-escaparate";
+  const [snapshot, setSnapshot] = useState<{
+    products: Product[]; settings: Settings; full: boolean; loading: boolean;
+  }>({ products: [], settings: DEFAULT_SETTINGS, full: !!fullCatalog, loading: true });
 
   useEffect(() => {
+    let alive = true;
+    let generation = 0;
+    const load = async () => {
+      const request = ++generation;
+      try {
+        const [products, settings] = await Promise.all([
+          !fullCatalog && repo.listStorefrontProducts
+            ? repo.listStorefrontProducts() : repo.listProducts(),
+          repo.getSettings(),
+        ]);
+        if (alive && request === generation) {
+          setSnapshot({ products, settings, full: !!fullCatalog, loading: false });
+        }
+      } catch (error) {
+        console.error("No se pudo cargar el catálogo", error);
+      }
+    };
     void load();
-    return repo.subscribe(() => void load());
-  }, [repo, load]);
+    const unsubscribe = repo.subscribe(() => void load());
+    return () => { alive = false; unsubscribe(); };
+  }, [repo, fullCatalog]);
 
-  const value = useMemo(() => ({ products, settings, loading, repo }), [products, settings, loading, repo]);
+  const value = useMemo(() => ({
+    products: snapshot.full === !!fullCatalog ? snapshot.products : [],
+    settings: snapshot.settings,
+    loading: snapshot.loading || snapshot.full !== !!fullCatalog,
+    repo,
+  }), [snapshot, fullCatalog, repo]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
