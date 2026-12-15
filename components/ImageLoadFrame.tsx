@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 type ImageLoadProps = {
   ref: (image: HTMLImageElement | null) => void;
@@ -10,10 +10,26 @@ type ImageLoadProps = {
 };
 
 /** Mount with key={src} so a different photo starts a fresh loading cycle. */
-export function ImageLoadFrame({ children, onReady }: {
+export function ImageLoadFrame({ children, onReady, immediate = false }: {
   children: (props: ImageLoadProps) => ReactNode;
   onReady?: () => void;
+  immediate?: boolean;
 }) {
+  const container = useRef<HTMLSpanElement | null>(null);
+  const [visible, setVisible] = useState(immediate);
+  useEffect(() => {
+    if (immediate || visible) return;
+    if (!("IntersectionObserver" in window)) { setVisible(true); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "120px", threshold: 0 });
+    if (container.current) observer.observe(container.current);
+    return () => observer.disconnect();
+  }, [immediate, visible]);
+
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const element = useRef<HTMLImageElement | null>(null);
   const completed = useRef(false);
@@ -38,8 +54,8 @@ export function ImageLoadFrame({ children, onReady }: {
   }, [finish]);
 
   return (
-    <span className="absolute inset-0 block overflow-hidden" aria-busy={status === "loading"}>
-      {children({
+    <span ref={container} className="absolute inset-0 block overflow-hidden" aria-busy={status === "loading"}>
+      {(immediate || visible) && children({
         ref,
         onLoad: (event) => { void finish(event.currentTarget); },
         onError: () => setStatus("error"),
