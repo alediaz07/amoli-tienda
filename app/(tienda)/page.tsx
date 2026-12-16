@@ -24,17 +24,18 @@ export default function Home() {
           priority
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
-        <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
+        <div className="hero-contrast-overlay pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="hero-copy relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
           <Star size={38} className="twinkle" />
-          <p className="mt-4 text-[0.65rem] font-medium uppercase tracking-[0.22em] md:mt-6 md:text-[0.7rem] md:tracking-[0.45em] text-oro-claro">Activewear premium · Hecho en Costa Rica</p>
+          <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.22em] text-white md:mt-6 md:text-[0.7rem] md:tracking-[0.45em]">Activewear premium · Hecho en Costa Rica</p>
           <h1 className="hero-heading mt-4 text-[clamp(1.8rem,7.5vw,7rem)] md:mt-5 font-light uppercase leading-[0.88] tracking-[-0.02em]">
             Move with
             <br />
-            <span className="font-display text-metal font-semibold normal-case tracking-normal">Elegance.</span>
+            <span className="font-display font-semibold normal-case tracking-normal text-oro-claro">Elegance.</span>
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
             <a href="#coleccion" className="btn btn-metal">Ver la colección</a>
-            <span className="text-[0.72rem] uppercase tracking-[0.25em] text-white/60">Tallas XS–XL</span>
+            <span className="text-[0.72rem] font-semibold uppercase tracking-[0.25em] text-white">Tallas XS–XL</span>
           </div>
         </div>
       </section>
