@@ -162,8 +162,8 @@ export default function ProductPage() {
           {gallery.length > 1 && (
           <div className="mt-3 grid max-h-44 grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-2 overflow-y-auto overscroll-contain p-1 md:max-h-52" aria-label="Miniaturas">
             {gallery.map((src, i) => (
-              <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "smooth" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative aspect-[4/5] w-full overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                <ProductImage src={src} alt="" sizes="80px" />
+              <button key={i} onClick={() => { setImgIdx(i); galleryRef.current?.scrollTo({ left: i * galleryRef.current.clientWidth, behavior: "instant" }); }} aria-label={`Foto ${i + 1}`} aria-current={imgIdx === i} className={`relative aspect-[4/5] w-full overflow-hidden rounded-lg border-2 transition ${imgIdx === i ? "border-bordo" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                <ProductImage src={src} alt="" sizes="80px" thumbnailOnly />
               </button>
             ))}
           </div>
