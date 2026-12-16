@@ -27,7 +27,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     let generation = 0;
-    const load = async () => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const load = async (attempt = 0) => {
+      clearTimeout(retry);
       const request = ++generation;
       try {
         const [products, settings] = await Promise.all([
@@ -39,12 +41,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           setSnapshot({ products, settings, full: !!fullCatalog, loading: false });
         }
       } catch (error) {
-        console.error("No se pudo cargar el catálogo", error);
+        if (!alive || request !== generation) return;
+        if (attempt < 2) retry = setTimeout(() => void load(attempt + 1), 500 * (attempt + 1));
+        else console.error("No se pudo cargar el catálogo", error);
       }
     };
     void load();
     const unsubscribe = repo.subscribe(() => void load());
-    return () => { alive = false; unsubscribe(); };
+    return () => { alive = false; clearTimeout(retry); unsubscribe(); };
   }, [repo, fullCatalog]);
 
   const value = useMemo(() => ({
@@ -86,3 +90,4 @@ export function useRepoQuery<T>(fn: (r: Repo) => Promise<T>, initial: T): { data
   }, [repo]);
   return { data, loading };
 }
+

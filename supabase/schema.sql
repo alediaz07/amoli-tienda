@@ -3,6 +3,7 @@
 -- Dueña (usuario autenticado): lee/escribe todo.
 
 create table if not exists public.products  (id text primary key, data jsonb not null, created_at bigint not null default (extract(epoch from now()) * 1000)::bigint);
+alter table public.products add column if not exists storefront_data jsonb generated always as (data - 'model') stored;
 create table if not exists public.orders    (id text primary key, code text unique not null, data jsonb not null, created_at bigint not null);
 create table if not exists public.movements (id text primary key, data jsonb not null, ts bigint not null);
 create table if not exists public.events    (id text primary key, data jsonb not null, ts bigint not null);
