@@ -33,8 +33,8 @@ function PiecePicker({ title, options, choice, onChoice, onProduct, preview }: {
   return <section className="min-w-0 space-y-3 rounded-2xl border border-linea bg-papel p-3 sm:p-5">
     <h3 className="font-display text-2xl text-bordo">{title}</h3>
     <div className="flex flex-wrap gap-2">{options.map(o => <button type="button" key={o.id} aria-pressed={p.id === o.id} className={button + " " + (p.id === o.id ? selected : idle)} onClick={() => {setProductId(o.id);onProduct(o.id);setColor("");setPhotoIndex(0);onChoice(null);}}>{o.name}</button>)}</div>
-    <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-arena">
-      {photos[index] ? <ProductImage key={photos[index]} src={photos[index]} alt={p.name + " " + activeColor} fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, index, true)} /> : <p className="absolute inset-0 grid place-items-center text-beige">Foto pendiente</p>}
+    <div className="relative h-[clamp(210px,52vw,280px)] overflow-hidden rounded-xl bg-arena sm:h-[min(38svh,320px)] lg:h-[min(52svh,460px)] xl:h-[min(58svh,500px)]">
+      {photos[index] ? <ProductImage key={photos[index]} src={photos[index]} alt={p.name + " " + activeColor} sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 500px" fullQuality galleryPreview fit="contain" nextSrc={nextGalleryPhoto(photos, index, true)} /> : <p className="absolute inset-0 grid place-items-center text-beige">Foto pendiente</p>}
       {photos.length > 1 && <><button type="button" aria-label="Foto anterior" className="absolute left-2 top-1/2 h-10 w-10 rounded-full bg-white/90 text-bordo" onClick={() => setPhotoIndex((index + photos.length - 1) % photos.length)}>‹</button><button type="button" aria-label="Foto siguiente" className="absolute right-2 top-1/2 h-10 w-10 rounded-full bg-white/90 text-bordo" onClick={() => setPhotoIndex((index + 1) % photos.length)}>›</button></>}
       {photos[index] && !photos[index].startsWith("ph:") && <button type="button" className="absolute right-2 bottom-2 rounded-full bg-white/90 px-3 py-2 text-xs text-bordo" onClick={() => setZoom(photos[index])}>Zoom</button>}
     </div>
