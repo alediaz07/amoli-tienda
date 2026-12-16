@@ -20,7 +20,6 @@ export function ProductImage({
   eager = false,
   onLoad,
   nextSrc,
-  thumbnailOnly = false,
 }: {
   src?: string;
   alt: string;
@@ -33,8 +32,6 @@ export function ProductImage({
   eager?: boolean;
   onLoad?: () => void;
   nextSrc?: string;
-  /** Small gallery navigation buttons never request a full-size original. */
-  thumbnailOnly?: boolean;
 }) {
   const cancelWarm = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cancelWarm.current?.(), [src, nextSrc]);
@@ -61,19 +58,17 @@ export function ProductImage({
   const preview = galleryPreview ? galleryProductPhoto(src) : undefined;
   const storage = productPhotoSources(src);
   if (preview || storage) {
-    const srcSet = thumbnailOnly && storage ? undefined : preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
-    const imageSrc = thumbnailOnly && storage ? storage.thumb : preview?.src ?? src;
-    const fallback = storage && imageSrc !== storage.thumb ? storage.thumb : undefined;
+    const srcSet = preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
     return (
-      <ImageLoadFrame key={src} onReady={ready} immediate={priority || eager} fallbackSrc={fallback} fallbackClassName={className}>{(loadProps) => (
+      <ImageLoadFrame key={src} onReady={ready} immediate={priority || eager}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...loadProps}
         sizes={srcSet ? sizes : undefined}
         srcSet={srcSet}
-        src={imageSrc}
+        src={preview?.src ?? src}
         alt={alt}
-        loading="eager"
+        loading={priority || eager ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
@@ -90,7 +85,7 @@ export function ProductImage({
       alt={alt}
       fill
       sizes={sizes}
-      loading="eager"
+      loading={priority || eager ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
       unoptimized={unopt}

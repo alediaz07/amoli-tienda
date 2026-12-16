@@ -11,12 +11,10 @@ type ImageLoadProps = {
 };
 
 /** Mount with key={src} so a different photo starts a fresh loading cycle. */
-export function ImageLoadFrame({ children, onReady, immediate = false, fallbackSrc, fallbackClassName = "" }: {
+export function ImageLoadFrame({ children, onReady, immediate = false }: {
   children: (props: ImageLoadProps) => ReactNode;
   onReady?: (image: HTMLImageElement) => void;
   immediate?: boolean;
-  fallbackSrc?: string;
-  fallbackClassName?: string;
 }) {
   const container = useRef<HTMLSpanElement | null>(null);
   const [visible, setVisible] = useState(immediate);
@@ -35,17 +33,15 @@ export function ImageLoadFrame({ children, onReady, immediate = false, fallbackS
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
-  const [showFallback, setShowFallback] = useState(false);
-  const [fallbackReady, setFallbackReady] = useState(false);
   const element = useRef<HTMLImageElement | null>(null);
   const completed = useRef(false);
   const callback = useRef(onReady);
   callback.current = onReady;
 
-  const finish = useCallback((image: HTMLImageElement, loaded = false) => {
+  const finish = useCallback((image: HTMLImageElement) => {
     // The load event and complete/naturalWidth cover cached and downloaded images.
     // Avoid forcing decoded copies of large originals into memory on iOS.
-    if (element.current !== image || (!loaded && !image.complete) || !image.naturalWidth || completed.current) return;
+    if (element.current !== image || !image.complete || !image.naturalWidth || completed.current) return;
     completed.current = true;
     setStatus("ready");
     callback.current?.(image);
@@ -53,27 +49,11 @@ export function ImageLoadFrame({ children, onReady, immediate = false, fallbackS
 
   const ref = useCallback((image: HTMLImageElement | null) => {
     element.current = image;
-    if (image?.complete && image.naturalWidth) void finish(image);
-    // Safari can report complete with zero width before selecting a srcset candidate.
-  }, [finish]);
-
-  useEffect(() => {
-    if (!(immediate || visible) || status === "ready") return;
-    // Catch cached load events that preceded hydration, without forcing decode().
-    const check = window.setInterval(() => {
-      if (element.current) finish(element.current);
-    }, 250);
-    const preview = fallbackSrc ? window.setTimeout(() => setShowFallback(true), 4500) : undefined;
-    const deadline = status === "loading" && (fallbackSrc || immediate) ? window.setTimeout(() => {
-      if (element.current?.complete && element.current.naturalWidth) finish(element.current);
+    if (image?.complete) {
+      if (image.naturalWidth) void finish(image);
       else setStatus("error");
-    }, 20000) : undefined;
-    return () => {
-      window.clearInterval(check);
-      window.clearTimeout(preview);
-      window.clearTimeout(deadline);
-    };
-  }, [status, attempt, immediate, visible, fallbackSrc, finish]);
+    }
+  }, [finish]);
 
   useEffect(() => {
     if (status !== "error" || attempt > 0 || !(immediate || visible)) return;
@@ -89,22 +69,13 @@ export function ImageLoadFrame({ children, onReady, immediate = false, fallbackS
     <span ref={container} className="absolute inset-0 block overflow-hidden" aria-busy={status === "loading"}>
       {(immediate || visible) && <span key={attempt} className="absolute inset-0 block">{children({
         ref,
-        onLoad: (event) => { void finish(event.currentTarget, true); },
-        onError: () => { if (!completed.current) setStatus("error"); },
+        onLoad: (event) => { void finish(event.currentTarget); },
+        onError: () => setStatus("error"),
         style: { opacity: status === "ready" ? 1 : 0, transition: "opacity 350ms ease" },
       })}</span>}
-      {status !== "ready" && fallbackSrc && (showFallback || status === "error") && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={fallbackSrc} alt="" aria-hidden="true" loading="eager" decoding="async"
-          onLoad={() => { setFallbackReady(true); setShowFallback(true); }} onError={() => setFallbackReady(false)}
-          className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${fallbackClassName}`}
-          style={{ opacity: fallbackReady ? 1 : 0 }} />
-      )}
       {status !== "ready" && (
-        <span className={`pointer-events-none absolute inset-0 flex justify-center ${fallbackReady ? "bg-transparent items-end pb-2" : status === "loading" ? "items-center bg-[#4A0F22]" : "items-center bg-[#f4efea]"}`} role="status">
-          {fallbackReady ? (
-            <span className="rounded-full bg-black/65 px-2 py-1 text-[10px] text-white">{status === "loading" ? "Cargando original…" : "Vista previa"}</span>
-          ) : status === "loading" ? (
+        <span className={`pointer-events-none absolute inset-0 flex items-center justify-center ${status === "loading" ? "bg-[#4A0F22]" : "bg-[#f4efea]"}`} role="status">
+          {status === "loading" ? (
             <>
               <Star size={72} className={`relative max-h-[50%] max-w-[50%] ${immediate || visible ? "twinkle motion-reduce:animate-none" : ""}`} />
               <span className="sr-only">Cargando imagen</span>
