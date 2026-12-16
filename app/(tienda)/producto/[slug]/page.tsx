@@ -136,6 +136,7 @@ export default function ProductPage() {
                 <button type="button" onClick={() => setNativePhoto(gallery[imgIdx])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
               </div>
             )}
+            {/* Preserve the original pixels while fitting the complete garment inside the viewport. */}
             <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex h-[min(64svh,620px)] snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena md:h-[min(68svh,680px)]">
               {gallery.map((src, i) => (
                 <div key={i} className="relative h-full w-full shrink-0 snap-center">
