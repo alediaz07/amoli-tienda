@@ -42,7 +42,7 @@ export interface Repo {
   // Catálogo
   listProducts(): Promise<Product[]>;
   /** Public catalog excludes embedded model cutouts. Full records remain available to admin. */
-  listStorefrontProducts?(): Promise<Product[]>;
+  listStorefrontProducts?(signal?: AbortSignal): Promise<Product[]>;
   saveProduct(p: Product): Promise<void>;
   deleteProduct(id: string): Promise<void>;
   // Inventario
@@ -56,7 +56,7 @@ export interface Repo {
   updateOrderStatus(id: string, status: OrderStatus): Promise<void>;
   saveOrderNote(id: string, note: string): Promise<void>;
   // Ajustes
-  getSettings(): Promise<Settings>;
+  getSettings(signal?: AbortSignal): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
   // Métricas
   track(name: EventName, productId?: string): Promise<void>;

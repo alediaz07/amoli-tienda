@@ -13,7 +13,7 @@ type ImageLoadProps = {
 /** Mount with key={src} so a different photo starts a fresh loading cycle. */
 export function ImageLoadFrame({ children, onReady, immediate = false }: {
   children: (props: ImageLoadProps) => ReactNode;
-  onReady?: () => void;
+  onReady?: (image: HTMLImageElement) => void;
   immediate?: boolean;
 }) {
   const container = useRef<HTMLSpanElement | null>(null);
@@ -32,6 +32,7 @@ export function ImageLoadFrame({ children, onReady, immediate = false }: {
   }, [immediate, visible]);
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [attempt, setAttempt] = useState(0);
   const element = useRef<HTMLImageElement | null>(null);
   const completed = useRef(false);
   const callback = useRef(onReady);
@@ -43,7 +44,7 @@ export function ImageLoadFrame({ children, onReady, immediate = false }: {
     if (element.current !== image || !image.complete || !image.naturalWidth || completed.current) return;
     completed.current = true;
     setStatus("ready");
-    callback.current?.();
+    callback.current?.(image);
   }, []);
 
   const ref = useCallback((image: HTMLImageElement | null) => {
@@ -54,14 +55,24 @@ export function ImageLoadFrame({ children, onReady, immediate = false }: {
     }
   }, [finish]);
 
+  useEffect(() => {
+    if (status !== "error" || attempt > 0 || !(immediate || visible)) return;
+    const retry = window.setTimeout(() => {
+      completed.current = false;
+      setStatus("loading");
+      setAttempt(1);
+    }, 900);
+    return () => window.clearTimeout(retry);
+  }, [status, attempt, immediate, visible]);
+
   return (
     <span ref={container} className="absolute inset-0 block overflow-hidden" aria-busy={status === "loading"}>
-      {(immediate || visible) && children({
+      {(immediate || visible) && <span key={attempt} className="absolute inset-0 block">{children({
         ref,
         onLoad: (event) => { void finish(event.currentTarget); },
         onError: () => setStatus("error"),
         style: { opacity: status === "ready" ? 1 : 0, transition: "opacity 350ms ease" },
-      })}
+      })}</span>}
       {status !== "ready" && (
         <span className={`pointer-events-none absolute inset-0 flex items-center justify-center ${status === "loading" ? "bg-[#4A0F22]" : "bg-[#f4efea]"}`} role="status">
           {status === "loading" ? (

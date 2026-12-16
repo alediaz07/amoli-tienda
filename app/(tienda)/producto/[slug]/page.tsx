@@ -5,19 +5,20 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { availability, ProductCard } from "@/components/ProductCard";
 import { SetConfigurator } from "@/components/SetConfigurator";
+import { nextGalleryPhoto } from "@/lib/photo-prefetch";
 import { ProductImage } from "@/components/ProductImage";
 import { NativePhotoViewer } from "@/components/NativePhotoViewer";
 import { SizeGuideModal } from "@/components/SizeGuide";
 import { IconRuler, IconSwap, IconTruck, IconWhatsApp } from "@/components/ui";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
-import { useData } from "@/lib/state/data";
+import { CatalogLoadError, useData } from "@/lib/state/data";
 import { ALL_SIZES, CATEGORIES, type Size } from "@/lib/types";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { products, settings, loading, repo } = useData();
+  const { products, settings, loading, repo, error } = useData();
   const { add, lines } = useCart();
   const product = products.find((p) => p.slug === slug);
 
@@ -76,6 +77,7 @@ export default function ProductPage() {
       .slice(0, 4);
   }, [products, product]);
 
+  if (error && loading) return <div className="mx-auto max-w-7xl px-6 py-20"><CatalogLoadError /></div>;
   if (loading) {
     return <div className="mx-auto max-w-7xl px-6 py-20"><div className="aspect-[4/5] max-w-lg animate-pulse rounded-2xl bg-arena" /></div>;
   }
@@ -138,7 +140,7 @@ export default function ProductPage() {
               {gallery.map((src, i) => (
                 <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
                   {i === imgIdx ? (
-                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview eager />
+                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview priority nextSrc={nextGalleryPhoto(gallery, i)} />
                   ) : (
                     <div className="absolute inset-0 bg-arena" aria-hidden="true" />
                   )}

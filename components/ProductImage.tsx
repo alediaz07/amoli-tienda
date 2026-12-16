@@ -2,6 +2,8 @@
 
 import { ImageLoadFrame } from "./ImageLoadFrame";
 import Image from "next/image";
+import { useEffect, useRef } from "react";
+import { warmNextPhoto } from "@/lib/photo-prefetch";
 import { Star } from "./ui";
 import { galleryProductPhoto } from "@/lib/gallery-product-photos";
 import { productPhotoSources } from "@/lib/product-photo-sources";
@@ -17,6 +19,7 @@ export function ProductImage({
   galleryPreview = false,
   eager = false,
   onLoad,
+  nextSrc,
 }: {
   src?: string;
   alt: string;
@@ -28,7 +31,15 @@ export function ProductImage({
   galleryPreview?: boolean;
   eager?: boolean;
   onLoad?: () => void;
+  nextSrc?: string;
 }) {
+  const cancelWarm = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => cancelWarm.current?.(), [src, nextSrc]);
+  const ready = (image: HTMLImageElement) => {
+    onLoad?.();
+    cancelWarm.current?.();
+    if (src && nextSrc && galleryPreview) cancelWarm.current = warmNextPhoto(image, src, nextSrc);
+  };
   if (!src || src.startsWith("ph:")) {
     const hex = src?.startsWith("ph:") ? src.slice(3) : "#4A0F22";
     return (
@@ -49,7 +60,7 @@ export function ProductImage({
   if (preview || storage) {
     const srcSet = preview?.srcSet ?? (fullQuality ? undefined : storage?.srcSet);
     return (
-      <ImageLoadFrame key={src} onReady={onLoad} immediate={priority || eager}>{(loadProps) => (
+      <ImageLoadFrame key={src} onReady={ready} immediate={priority || eager}>{(loadProps) => (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...loadProps}
@@ -58,7 +69,7 @@ export function ProductImage({
         src={preview?.src ?? src}
         alt={alt}
         loading={priority || eager ? "eager" : "lazy"}
-        fetchPriority={priority || eager ? "high" : "auto"}
+        fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
       />
@@ -67,16 +78,16 @@ export function ProductImage({
   }
   const unopt = src.startsWith("data:") || src.startsWith("blob:") || fullQuality;
   return (
-    <ImageLoadFrame key={src} onReady={onLoad} immediate={priority || eager}>{(loadProps) => (
+    <ImageLoadFrame key={src} onReady={ready} immediate={priority || eager}>{(loadProps) => (
     <Image
       {...loadProps}
       src={src}
       alt={alt}
       fill
       sizes={sizes}
-      priority={priority}
       loading={priority || eager ? "eager" : "lazy"}
-      fetchPriority={priority || eager ? "high" : "auto"}
+      fetchPriority={priority ? "high" : "auto"}
+      decoding="async"
       unoptimized={unopt}
       className={`amoli-image-reveal object-cover ${className}`}
     />

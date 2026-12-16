@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { availability, ProductCard, ProductGridSkeleton } from "@/components/ProductCard";
-import { useData } from "@/lib/state/data";
+import { CatalogLoadError, useData } from "@/lib/state/data";
 import { catalogPrice, setHasStock } from "@/lib/sets";
 import { CATEGORIES, type Size } from "@/lib/types";
 
@@ -11,7 +11,7 @@ const SIZES: Size[] = ["XS", "S", "M", "L", "XL"];
 type Sort = "destacados" | "precio-asc" | "precio-desc" | "nuevo";
 
 function Catalog() {
-  const { products, loading } = useData();
+  const { products, loading, error } = useData();
   const params = useSearchParams();
   const router = useRouter();
   const cat = params.get("cat") ?? "todo";
@@ -89,10 +89,10 @@ function Catalog() {
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-beige" aria-live="polite">{loading ? "Cargando…" : `${list.length} ${list.length === 1 ? "producto" : "productos"}`}</p>
+      <p className="mt-4 text-sm text-beige" aria-live="polite">{error && loading ? "No se pudo cargar" : loading ? "Cargando…" : `${list.length} ${list.length === 1 ? "producto" : "productos"}`}</p>
 
       <div className="mt-6">
-        {loading ? (
+        {error && loading ? <CatalogLoadError /> : loading ? (
           <ProductGridSkeleton n={8} />
         ) : list.length === 0 ? (
           <div className="py-24 text-center">

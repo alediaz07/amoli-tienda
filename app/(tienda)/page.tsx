@@ -8,10 +8,10 @@ import { SiteImage } from "@/components/SiteImage";
 import { Star } from "@/components/ui";
 import { colones } from "@/lib/format";
 import { DEFAULT_SITE_IMAGES } from "@/lib/seed";
-import { useData } from "@/lib/state/data";
+import { CatalogLoadError, useData } from "@/lib/state/data";
 
 export default function Home() {
-  const { products, settings, loading } = useData();
+  const { products, settings, loading, error } = useData();
   const img = { ...DEFAULT_SITE_IMAGES, ...settings.siteImages };
 
   return (
@@ -57,7 +57,7 @@ export default function Home() {
       {!loading && products.find((p) => p.id === "p3" && p.active) && <SpinLook product={products.find((p) => p.id === "p3")!} />}
 
       <section id="coleccion" className="scroll-mt-16 lg:scroll-mt-[76px]">
-        {loading ? (
+        {error && loading ? <div className="bg-[#f4efea] px-4 py-12"><CatalogLoadError /></div> : loading ? (
           <div className="bg-[#f4efea] px-4 py-24"><ProductGridSkeleton n={4} /></div>
         ) : (
           <LookBuilder products={products} />

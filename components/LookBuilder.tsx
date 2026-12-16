@@ -6,6 +6,7 @@ import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
 import { SetConfigurator } from "./SetConfigurator";
+import { nextGalleryPhoto } from "@/lib/photo-prefetch";
 import { ProductImage } from "./ProductImage";
 import { NativePhotoViewer } from "./NativePhotoViewer";
 
@@ -97,7 +98,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
                   <p className="max-w-xs text-xs text-beige">Todavía no hay una foto disponible de este color.</p>
                 </div>
               ) : (
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} fullQuality galleryPreview key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, i, true)} key={photos[i]} />
               )}
               {photos.length > 1 && (
                 <>

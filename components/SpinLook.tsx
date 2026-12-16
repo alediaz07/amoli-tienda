@@ -21,6 +21,8 @@ export function SpinLook({ product }: { product: Product }) {
   const [i, setI] = useState(0);
   const [panel, setPanel] = useState(false);
   const [autoPlay, setAutoPlay] = useState(true);
+  const stage = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
   const drag = useRef<{ pointerId: number; x: number; acc: number } | null>(null);
 
   const step = (direction: number) => {
@@ -28,17 +30,21 @@ export function SpinLook({ product }: { product: Product }) {
   };
 
   useEffect(() => {
-    FRAMES.slice(1).forEach(({ src }) => { const image = new Image(); image.src = src; });
+    const node = stage.current;
+    if (!node || !("IntersectionObserver" in window)) { setInView(true); return; }
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.1 });
+    observer.observe(node);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
-    if (!autoPlay || panel) return;
+    if (!inView || !autoPlay || panel) return;
     const timer = window.setInterval(() => {
       if (drag.current || document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       setI((cur) => (cur + 1) % FRAMES.length);
     }, AUTO_ADVANCE_MS);
     return () => window.clearInterval(timer);
-  }, [autoPlay, panel, i]);
+  }, [inView, autoPlay, panel, i]);
 
   const colors = useMemo(() => Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()), [product]);
 
@@ -64,7 +70,7 @@ export function SpinLook({ product }: { product: Product }) {
   const cur = FRAMES[i];
 
   return (
-    <div style={{ background: STAGE }} className="text-bordo" id="pasarela">
+    <div style={{ background: STAGE }} className="text-bordo" id="pasarela" ref={stage}>
       <div className="mx-auto grid w-full min-w-0 max-w-[1500px] grid-cols-[minmax(0,1fr)] items-center gap-4 px-4 py-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-12 md:px-12 md:py-28">
         <div className="order-2 min-w-0 md:order-1">
           <p className="text-[0.7rem] font-medium uppercase tracking-[0.4em] text-oro-oscuro">Pasarela</p>
@@ -110,7 +116,7 @@ export function SpinLook({ product }: { product: Product }) {
             aria-label="Vistas del enterizo. Desliza o usa las flechas del teclado."
           >
             {/* eslint-disable @next/next/no-img-element */}
-            <img key={i} src={cur.src} alt={`${product.name}: ${cur.label.toLowerCase()}`} draggable={false} width={900} height={1125} className="fade absolute inset-0 h-full w-full object-cover" />
+            <img key={i} src={cur.src} alt={`${product.name}: ${cur.label.toLowerCase()}`} draggable={false} loading="lazy" decoding="async" width={900} height={1125} className="fade absolute inset-0 h-full w-full object-cover" />
             {/* eslint-enable @next/next/no-img-element */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-bordo/55 to-transparent px-3 pb-3 pt-10 md:px-5 md:pb-4 md:pt-12 text-white">
               <span className="text-[0.66rem] font-semibold uppercase tracking-[0.22em]">{cur.label}</span>

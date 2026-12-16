@@ -58,9 +58,9 @@ class SupabaseRepo implements Repo {
     if (error) throw error;
     return (data ?? []).map((r) => ({ ...(r.data as Product), id: r.id }));
   }
-  async listStorefrontProducts(): Promise<Product[]> {
-    const { data, error } = await this.db.from("products")
-      .select("id,storefront_data").order("created_at");
+  async listStorefrontProducts(signal?: AbortSignal): Promise<Product[]> {
+    const query = this.db.from("products").select("id,storefront_data").order("created_at");
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) throw error;
     return (data ?? []).map(r => ({ ...(r.storefront_data as Product), id: r.id }));
   }
@@ -156,8 +156,10 @@ class SupabaseRepo implements Repo {
     this.emit();
   }
 
-  async getSettings(): Promise<Settings> {
-    const { data } = await this.db.from("settings").select("data").eq("id", "main").maybeSingle();
+  async getSettings(signal?: AbortSignal): Promise<Settings> {
+    const query = this.db.from("settings").select("data").eq("id", "main");
+    const { data, error } = await (signal ? query.abortSignal(signal) : query).maybeSingle();
+    if (signal && error) throw error;
     return { ...DEFAULT_SETTINGS, ...((data?.data as Settings | undefined) ?? {}) };
   }
   async saveSettings(s: Settings) {
