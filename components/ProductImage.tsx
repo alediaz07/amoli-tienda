@@ -17,6 +17,7 @@ export function ProductImage({
   className = "",
   fullQuality = false,
   galleryPreview = false,
+  fit = "cover",
   eager = false,
   onLoad,
   nextSrc,
@@ -29,6 +30,8 @@ export function ProductImage({
   /** Large gallery images must never select the thumbnail. */
   fullQuality?: boolean;
   galleryPreview?: boolean;
+  /** Use contain when the full garment must remain visible inside a shorter frame. */
+  fit?: "cover" | "contain";
   eager?: boolean;
   onLoad?: () => void;
   nextSrc?: string;
@@ -71,7 +74,7 @@ export function ProductImage({
         loading={priority || eager ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
-        className={`amoli-image-reveal absolute inset-0 h-full w-full object-cover ${className}`}
+        className={`amoli-image-reveal absolute inset-0 h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} ${className}`}
       />
       )}</ImageLoadFrame>
     );
@@ -89,7 +92,7 @@ export function ProductImage({
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
       unoptimized={unopt}
-      className={`amoli-image-reveal object-cover ${className}`}
+      className={`amoli-image-reveal ${fit === "contain" ? "object-contain" : "object-cover"} ${className}`}
     />
     )}</ImageLoadFrame>
   );
