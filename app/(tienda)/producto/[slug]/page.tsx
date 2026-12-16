@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { availability, ProductCard } from "@/components/ProductCard";
+import { SetConfigurator } from "@/components/SetConfigurator";
 import { ProductImage } from "@/components/ProductImage";
 import { NativePhotoViewer } from "@/components/NativePhotoViewer";
 import { SizeGuideModal } from "@/components/SizeGuide";
@@ -78,7 +79,7 @@ export default function ProductPage() {
   if (loading) {
     return <div className="mx-auto max-w-7xl px-6 py-20"><div className="aspect-[4/5] max-w-lg animate-pulse rounded-2xl bg-arena" /></div>;
   }
-  if (!product) {
+  if (!product || !product.active) {
     return (
       <div className="mx-auto max-w-xl px-6 py-32 text-center">
         <p className="font-display text-5xl text-bordo">Esta pieza no existe</p>
@@ -87,6 +88,12 @@ export default function ProductPage() {
     );
   }
 
+  if (product.setConfig) return <div className="mx-auto max-w-5xl px-4 py-8 md:px-8">
+    <nav className="mb-6 text-xs uppercase tracking-widest text-beige"><Link href="/tienda">Tienda</Link> · <Link href="/tienda?cat=sets">Sets</Link></nav>
+    <h1 className="font-display text-4xl text-bordo md:text-5xl">{product.name}</h1>
+    <p className="mb-6 mt-2 text-beige">{product.description || product.tagline}</p>
+    <SetConfigurator key={product.id} product={product} products={products}/>
+  </div>;
   const status = availability(product);
   const catLabel = CATEGORIES.find((c) => c.id === product.category)?.label;
   const inCart = variant ? lines.find((l) => l.variantId === variant.id)?.qty ?? 0 : 0;
@@ -292,3 +299,4 @@ function Acc({ title, children, open = false }: { title: string; children: React
     </details>
   );
 }
+

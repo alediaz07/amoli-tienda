@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
+import { SetConfigurator } from "./SetConfigurator";
 import { ProductImage } from "./ProductImage";
 import { NativePhotoViewer } from "./NativePhotoViewer";
 
@@ -77,7 +78,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
           ))}
         </div>
 
-        <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
+        {product.setConfig ? <div className="mt-8"><SetConfigurator key={product.id} product={product} products={products}/></div> : <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
           <div className="min-w-0 max-w-full">
             {photos[i] && !photos[i].startsWith("ph:") && (
               <div className="mb-3 hidden justify-end md:flex">
@@ -158,8 +159,9 @@ export function LookBuilder({ products }: { products: Product[] }) {
             {msg && <p role="status" className="mt-3 text-sm text-bordo">{msg}</p>}
             <Link href={`/producto/${product.slug}`} className="mt-4 inline-block text-xs uppercase tracking-[0.16em] text-beige underline-offset-4 hover:text-bordo hover:underline">Ver detalles de la prenda →</Link>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
 }
+

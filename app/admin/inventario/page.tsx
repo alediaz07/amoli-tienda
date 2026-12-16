@@ -21,6 +21,7 @@ export default function Inventory() {
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return products.filter((p) => {
+      if (p.setConfig && !p.variants.some(v => v.stock > 0 || v.preorder)) return false;
       if (s && !p.name.toLowerCase().includes(s)) return false;
       if (filter === "agotado") return p.variants.some((v) => v.stock === 0 && !v.preorder);
       if (filter === "bajo") return p.variants.some((v) => v.stock > 0 && v.stock <= p.lowStockThreshold);
@@ -155,3 +156,4 @@ function ProductStock({ p, onAdjust, onSave }: { p: Product; onAdjust: (variantI
     </Card>
   );
 }
+

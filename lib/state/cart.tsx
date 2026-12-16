@@ -1,13 +1,15 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { OrderItem, Product, Variant } from "../types";
+import type { OrderItem, Product, Variant, SetSelection } from "../types";
+import { componentItem, resolveSet, purchasable } from "../sets";
 import { useData } from "./data";
 
 interface StoredLine {
   productId: string;
   variantId: string;
   qty: number;
+  setSelection?: SetSelection;
 }
 
 export interface CartLineView extends OrderItem {
@@ -23,6 +25,8 @@ interface CartCtx {
   open: boolean;
   setOpen: (o: boolean) => void;
   add: (p: Product, v: Variant, qty?: number) => void;
+  addSet: (p: Product, selection: SetSelection) => void;
+  used: (productId: string, variantId: string) => number;
   setQty: (variantId: string, qty: number) => void;
   remove: (variantId: string) => void;
   clear: () => void;
@@ -54,51 +58,72 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [stored, hydrated]);
 
+  const choices = (l: StoredLine) => l.setSelection ? [l.setSelection.upper, l.setSelection.lower] : [{ productId: l.productId, variantId: l.variantId }];
+  const usedIn = (list: StoredLine[], productId: string, variantId: string, except?: string) =>
+    list.filter(l => l.variantId !== except && choices(l).some(c => c.productId === productId && c.variantId === variantId)).reduce((n, l) => n + l.qty, 0);
+
+  const used = (productId: string, variantId: string) => usedIn(stored, productId, variantId);
+
   const lines = useMemo<CartLineView[]>(() => {
     const out: CartLineView[] = [];
     for (const l of stored) {
       const p = products.find((x) => x.id === l.productId);
-      const v = p?.variants.find((x) => x.id === l.variantId);
-      if (!p || !v || !p.active) continue;
-      out.push({
-        productId: p.id,
-        variantId: v.id,
-        name: p.name,
-        size: v.size,
-        color: v.color,
-        price: p.price,
-        qty: l.qty,
-        image: p.images[0],
-        stock: v.stock,
-        preorder: !!v.preorder,
-        slug: p.slug,
-      });
+      if (!p?.active) continue;
+      if (l.setSelection) {
+        const pair = resolveSet(p, products, l.setSelection);
+        if (!pair) continue;
+        const max = Math.min(...[pair.upper, pair.lower].map(({ product, variant }) =>
+          Math.max(0, (variant.preorder ? 99 : variant.stock) - usedIn(stored, product.id, variant.id, l.variantId))));
+        out.push({ productId: p.id, variantId: l.variantId, setSelection: l.setSelection, name: p.name + " · " + pair.upper.product.name + " + " + pair.lower.product.name,
+          size: pair.upper.variant.size, color: pair.upper.variant.color + " (" + pair.upper.variant.size + ") / " + pair.lower.variant.color + " (" + pair.lower.variant.size + ")",
+          price: pair.price, qty: l.qty, image: p.images[0], stock: max, preorder: false, slug: p.slug });
+        continue;
+      }
+      const v = p.variants.find((x) => x.id === l.variantId);
+      if (!v || p.setConfig) continue;
+      out.push({ ...componentItem(p, v, l.qty), stock: Math.max(0, (v.preorder ? 99 : v.stock) - usedIn(stored, p.id, v.id, l.variantId)), preorder: !!v.preorder && !stored.some(x => x.setSelection && choices(x).some(c => c.productId === p.id && c.variantId === v.id)), slug: p.slug });
     }
     return out;
+  // Helpers only depend on their arguments.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stored, products]);
 
-  const add = useCallback(
-    (p: Product, v: Variant, qty = 1) => {
-      setStored((prev) => {
-        const cur = prev.find((l) => l.variantId === v.id);
-        const max = v.preorder ? 99 : v.stock;
-        if (cur) {
-          return prev.map((l) => (l.variantId === v.id ? { ...l, qty: Math.min(max, l.qty + qty) } : l));
-        }
-        return [...prev, { productId: p.id, variantId: v.id, qty: Math.min(max, qty) }];
-      });
-      setLastAdded(v.id);
-      void repo.track("add_to_cart", p.id);
-      setOpen(true);
-    },
-    [repo],
-  );
+  const add = useCallback((p: Product, v: Variant, qty = 1) => {
+    if (!p.active || p.setConfig || qty <= 0) return;
+    setStored(prev => {
+      const remaining = (v.preorder ? 99 : v.stock) - usedIn(prev, p.id, v.id);
+      if (remaining <= 0) return prev;
+      const cur = prev.find(l => l.variantId === v.id);
+      const n = Math.min(remaining, qty);
+      return cur ? prev.map(l => l === cur ? { ...l, qty: l.qty + n } : l) : [...prev, { productId: p.id, variantId: v.id, qty: n }];
+    });
+    setLastAdded(v.id);
+    void repo.track("add_to_cart", p.id);
+    setOpen(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo]);
+
+  const addSet = useCallback((p: Product, selection: SetSelection) => {
+    const pair = resolveSet(p, products, selection);
+    if (!pair) return;
+    const id = "set:" + JSON.stringify([p.id, selection.upper, selection.lower]);
+    setStored(prev => {
+      if (![pair.upper, pair.lower].every(({ product, variant }) => purchasable(variant, usedIn(prev, product.id, variant.id)))) return prev;
+      const cur = prev.find(l => l.variantId === id);
+      return cur ? prev.map(l => l === cur ? { ...l, qty: l.qty + 1 } : l) : [...prev, { productId: p.id, variantId: id, qty: 1, setSelection: selection }];
+    });
+    setLastAdded(id);
+    void repo.track("add_to_cart", p.id);
+    setOpen(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products, repo]);
 
   const setQty = useCallback((variantId: string, qty: number) => {
-    setStored((prev) =>
-      qty <= 0 ? prev.filter((l) => l.variantId !== variantId) : prev.map((l) => (l.variantId === variantId ? { ...l, qty } : l)),
-    );
-  }, []);
+    const line = lines.find(l => l.variantId === variantId);
+    if (!line) return;
+    const n = Math.max(0, Math.min(line.preorder ? 99 : line.stock, Math.floor(qty)));
+    setStored(prev => n <= 0 ? prev.filter(l => l.variantId !== variantId) : prev.map(l => l.variantId === variantId ? { ...l, qty: n } : l));
+  }, [lines]);
   const remove = useCallback((variantId: string) => setStored((p) => p.filter((l) => l.variantId !== variantId)), []);
   const clear = useCallback(() => setStored([]), []);
 
@@ -110,12 +135,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       open,
       setOpen,
       add,
+      addSet,
+      used,
       setQty,
       remove,
       clear,
       lastAdded,
     }),
-    [lines, open, add, setQty, remove, clear, lastAdded],
+    [lines, open, add, addSet, stored, setQty, remove, clear, lastAdded],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -125,3 +152,4 @@ export function useCart(): CartCtx {
   if (!v) throw new Error("useCart fuera de CartProvider");
   return v;
 }
+

@@ -13,17 +13,18 @@ export function planReservation(products: Product[], items: OrderItem[]): StockC
   for (const it of items) {
     const p = products.find((x) => x.id === it.productId);
     const v = p?.variants.find((x) => x.id === it.variantId);
-    if (!p || !v || !p.active) {
+    if (!p || !v || !p.active || p.setConfig) {
       throw new StockError(`«${it.name}» ya no está disponible.`);
     }
-    if (!v.preorder && v.stock < it.qty) {
+    const reserved = changes.filter(c => c.productId === p.id && c.variantId === v.id).reduce((n, c) => n - c.delta, 0);
+    if (!v.preorder && v.stock < it.qty + reserved) {
       throw new StockError(
         v.stock === 0
           ? `«${it.name}» (${it.color}, ${it.size}) se agotó.`
           : `Solo quedan ${v.stock} de «${it.name}» (${it.color}, ${it.size}).`,
       );
     }
-    changes.push({ productId: p.id, variantId: v.id, delta: -it.qty });
+    changes.push({ productId: p.id, variantId: v.id, delta: -Math.min(Math.max(0, v.stock - reserved), it.qty) });
   }
   return changes;
 }
@@ -51,3 +52,4 @@ export function isLow(p: Product): boolean {
   const t = totalStock(p);
   return t > 0 && t <= p.lowStockThreshold * p.variants.length / 2;
 }
+

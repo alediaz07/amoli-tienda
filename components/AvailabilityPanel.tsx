@@ -40,6 +40,7 @@ export function AvailabilityPanel({ product, initialColor, onClose }: { product:
         <h4 className="mt-2 pr-8 text-2xl font-semibold uppercase tracking-[0.1em]">{product.name}</h4>
         <p className="mt-1 text-xl font-semibold">{colones(product.price)}</p>
 
+        {product.setConfig ? <Link href={`/producto/${product.slug}`} onClick={onClose} className="btn btn-primary mt-6 w-full">Configurar conjunto</Link> : <>
         <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.18em]">Color <span className="font-normal normal-case tracking-normal text-bordo/60">· {color}</span></p>
         <div className="mt-2 flex flex-wrap gap-2.5">
           {colors.map(([name, hex]) => (
@@ -71,7 +72,9 @@ export function AvailabilityPanel({ product, initialColor, onClose }: { product:
           <button onClick={addToCart} className="btn btn-primary w-full">Agregar al carrito</button>
           <Link href={`/producto/${product.slug}`} onClick={onClose} className="btn btn-outline w-full">Ver detalle →</Link>
         </div>
+        </>}
       </div>
     </div>
   );
 }
+

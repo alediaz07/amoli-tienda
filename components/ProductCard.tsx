@@ -4,9 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { colones } from "@/lib/format";
 import type { Product } from "@/lib/types";
+import { catalogPrice, setHasStock } from "@/lib/sets";
+import { useData } from "@/lib/state/data";
 import { ProductImage } from "./ProductImage";
 
-export function availability(p: Product): "agotado" | "ultimas" | "ok" {
+export function availability(p: Product, products: Product[] = []): "agotado" | "ultimas" | "ok" {
+  if (p.setConfig) return setHasStock(p, products) ? "ok" : "agotado";
   const anyPre = p.variants.some((v) => v.preorder);
   const total = p.variants.reduce((s, v) => s + v.stock, 0);
   if (total === 0 && !anyPre) return "agotado";
@@ -15,12 +18,14 @@ export function availability(p: Product): "agotado" | "ultimas" | "ok" {
 }
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
-  const status = availability(product);
+  const { products } = useData();
+  const status = availability(product, products);
+  const price = (product.setConfig ? "Desde " : "") + colones(catalogPrice(product, products));
   const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length));
   const second = product.images[1];
   const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
   return (
-    <Link href={`/producto/${product.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(second); }} onFocus={() => setRequestedPhoto(second)} className="group block min-w-0" aria-label={`${product.name}, ${colones(product.price)}`}>
+    <Link href={`/producto/${product.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(second); }} onFocus={() => setRequestedPhoto(second)} className="group block min-w-0" aria-label={`${product.name}, ${price}`}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-arena">
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
           <ProductImage src={product.images[0]} alt={product.name} priority={priority} />
@@ -42,7 +47,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         <p className="mt-0.5 line-clamp-1 text-[0.8rem] text-beige">{product.tagline}</p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <p className="flex flex-wrap items-baseline gap-x-2 text-[0.95rem]">
-            <span className="font-semibold text-bordo">{colones(product.price)}</span>
+            <span className="font-semibold text-bordo">{price}</span>
             {product.compareAt && (
               <span className="text-[0.8rem] text-beige line-through">{colones(product.compareAt)}</span>
             )}
@@ -71,3 +76,4 @@ export function ProductGridSkeleton({ n = 4 }: { n?: number }) {
     </div>
   );
 }
+

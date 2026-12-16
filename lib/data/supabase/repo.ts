@@ -60,7 +60,7 @@ class SupabaseRepo implements Repo {
   }
   async listStorefrontProducts(): Promise<Product[]> {
     const { data, error } = await this.db.from("products")
-      .select("id,slug:data->slug,name:data->name,category:data->category,tagline:data->tagline,description:data->description,details:data->details,fabric:data->fabric,price:data->price,compareAt:data->compareAt,images:data->images,colorImages:data->colorImages,rail:data->rail,featured:data->featured,isNew:data->isNew,active:data->active,lowStockThreshold:data->lowStockThreshold,variants:data->variants,createdAt:data->createdAt")
+      .select("id,slug:data->slug,name:data->name,category:data->category,tagline:data->tagline,description:data->description,details:data->details,fabric:data->fabric,price:data->price,compareAt:data->compareAt,images:data->images,colorImages:data->colorImages,rail:data->rail,featured:data->featured,isNew:data->isNew,active:data->active,lowStockThreshold:data->lowStockThreshold,variants:data->variants,setConfig:data->setConfig,createdAt:data->createdAt")
       .order("created_at");
     if (error) throw error;
     return (data ?? []) as unknown as Product[];
@@ -141,7 +141,7 @@ class SupabaseRepo implements Repo {
     if (order.status === "cancelado") throw new StockError("Un pedido cancelado no se puede reactivar. Crea uno nuevo.");
     if (status === "cancelado" && order.stockReserved) {
       for (const i of order.items) {
-        await this.adjustStock(i.productId, i.variantId, i.qty, `Cancelación ${order.code}`);
+        if ((i.reservedQty ?? i.qty) > 0) await this.adjustStock(i.productId, i.variantId, i.reservedQty ?? i.qty, `Cancelación ${order.code}`);
       }
       order.stockReserved = false;
     }
@@ -226,3 +226,4 @@ export function getSupabaseRepo(): SupabaseRepo {
   if (!instance) instance = new SupabaseRepo();
   return instance;
 }
+

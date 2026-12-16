@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { Empty, PageHeader } from "@/components/admin";
+import { SetConfigurator } from "@/components/SetConfigurator";
+import { catalogPrice } from "@/lib/sets";
 import { ProductImage } from "@/components/ProductImage";
 import { PRODUCT_PHOTO_ACCEPT } from "@/lib/product-photo-file";
 import { productPhotoSources } from "@/lib/product-photo-sources";
@@ -12,7 +14,7 @@ import { colones, slugify, uid } from "@/lib/format";
 import { compressImage } from "@/lib/image";
 import { prepareProductPhoto, productPhotoQualityEnabled, productPhotoStorageEnabled, uploadProductPhoto, type PreparedPhoto } from "@/lib/product-photo-upload";
 import { useData } from "@/lib/state/data";
-import { ALL_SIZES, CATEGORIES, type Category, type Product, type Size, type Variant } from "@/lib/types";
+import { ALL_SIZES, CATEGORIES, type Category, type Product, type SetConfig, type Size, type Variant } from "@/lib/types";
 
 export default function Products() {
   const { products, repo } = useData();
@@ -30,11 +32,11 @@ export default function Products() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-bordo">{p.name}</p>
-                    <p className="text-xs text-beige">{CATEGORIES.find((c) => c.id === p.category)?.singular} · {colones(p.price)}</p>
+                    <p className="text-xs text-beige">{CATEGORIES.find((c) => c.id === p.category)?.singular} · {p.setConfig ? "Desde " + colones(catalogPrice(p, products)) : colones(p.price)}</p>
                   </div>
                   <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[0.65rem] font-semibold uppercase ${p.active ? "bg-ok/12 text-ok" : "bg-arena text-beige"}`}>{p.active ? "Visible" : "Oculto"}</span>
                 </div>
-                <p className="mt-1 text-xs text-beige">{totalStock(p)} uds · {p.variants.length} variantes</p>
+                <p className="mt-1 text-xs text-beige">{p.setConfig ? "Inventario de las prendas vinculadas" : totalStock(p) + " uds · " + p.variants.length + " variantes"}</p>
                 <div className="mt-auto flex gap-2 pt-2">
                   <button className="btn btn-outline btn-sm" onClick={() => setEditing(p)}><IconEdit width={14} height={14} /> Editar</button>
                   <button className="btn btn-sm border border-linea text-beige hover:text-error" onClick={() => repo.saveProduct({ ...p, active: !p.active })}>{p.active ? "Ocultar" : "Publicar"}</button>
@@ -49,7 +51,7 @@ export default function Products() {
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSave={async (p) => { await repo.saveProduct(p); setEditing(null); }}
-          onDelete={editing !== "new" ? async () => { if (confirm("¿Eliminar este producto definitivamente?")) { await repo.deleteProduct(editing.id); setEditing(null); } } : undefined}
+          onDelete={editing !== "new" ? async () => { if (products.some(p => p.setConfig?.upperIds.includes(editing.id) || p.setConfig?.lowerIds.includes(editing.id))) { alert("Desvincula primero esta prenda de los conjuntos."); return; } if (confirm("¿Eliminar este producto definitivamente?")) { await repo.deleteProduct(editing.id); setEditing(null); } } : undefined}
         />
       )}
     </>
@@ -61,6 +63,14 @@ interface ColorDef { name: string; hex: string }
 function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | null; onClose: () => void; onSave: (p: Product) => Promise<void>; onDelete?: () => void }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [category, setCategory] = useState<Category>(initial?.category ?? "leggings");
+  const { products } = useData();
+  const [linked, setLinked] = useState(!!initial?.setConfig);
+  const [config, setConfig] = useState<SetConfig>(initial?.setConfig ?? {upperIds:[],lowerIds:[],allowSeparate:true});
+  const [preview, setPreview] = useState(false);
+  const hasLegacyStock = !!(products.find(p => p.id === initial?.id) ?? initial)?.variants.some(v => v.stock > 0 || v.preorder);
+  const linkedSet = category === "sets" && linked;
+  const candidates = (side: "upper" | "lower") => products.filter(p => p.id !== initial?.id && !p.setConfig && (side === "upper" ? p.category === "tops" : ["leggings","shorts"].includes(p.category)));
+
   const [tagline, setTagline] = useState(initial?.tagline ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [fabric, setFabric] = useState(initial?.fabric ?? "90 % nylon · 10 % spandex, suave, compresiva y opaca.");
@@ -71,6 +81,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const [active, setActive] = useState(initial?.active ?? true);
   const [threshold, setThreshold] = useState(initial?.lowStockThreshold ?? 3);
   const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const draftSet = { ...initial, id: initial?.id ?? "preview", name, active:true, setConfig:config, price, images, variants:[] } as Product;
   const [pending, setPending] = useState<Map<string, PreparedPhoto>>(() => new Map());
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -171,9 +182,16 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const save = async () => {
     if (busyRef.current || moireIndex!==null) return;
     if (!name.trim()) return setErr("El nombre es obligatorio.");
-    if (price <= 0) return setErr("Indica el precio.");
-    if (colors.length === 0 || colors.some((c) => !c.name.trim())) return setErr("Agrega al menos un color con nombre.");
-    if (sizes.length === 0) return setErr("Selecciona al menos una talla.");
+    if (linkedSet) {
+      if (hasLegacyStock && !initial?.setConfig) return setErr("Primero concilia las existencias del set original en Inventario. No se duplicarán automáticamente.");
+      if (!config.upperIds.length || !config.lowerIds.length ||
+        !config.upperIds.every(id => candidates("upper").some(p => p.id === id && p.active)) ||
+        !config.lowerIds.every(id => candidates("lower").some(p => p.id === id && p.active))) return setErr("Selecciona al menos una prenda superior e inferior visible.");
+      if (config.specialPrice !== undefined && (!Number.isFinite(config.specialPrice) || config.specialPrice <= 0)) return setErr("Indica un precio especial válido o déjalo vacío.");
+    }
+    if (!linkedSet && price <= 0) return setErr("Indica el precio.");
+    if (!linkedSet && (colors.length === 0 || colors.some((c) => !c.name.trim()))) return setErr("Agrega al menos un color con nombre.");
+    if (!linkedSet && sizes.length === 0) return setErr("Selecciona al menos una talla.");
     const existing = new Map((initial?.variants ?? []).map((v) => [`${v.color}|${v.size}`, v]));
     const code = slugify(name).slice(0, 6).toUpperCase() || "PRD";
     const variants: Variant[] = colors.flatMap((c) =>
@@ -231,8 +249,9 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       description: description.trim(),
       details: initial?.details ?? ["Logo de estrella en PVC silicona oro rosa", "Hecha para tu vida real"],
       fabric,
-      price,
-      compareAt: compareAt > price ? compareAt : undefined,
+      price: linkedSet ? catalogPrice(draftSet, products) : price,
+      compareAt: !linkedSet && compareAt > price ? compareAt : undefined,
+      setConfig: linkedSet ? config : undefined,
       images: savedImages.length ? savedImages : ["ph:#4A0F22"],
       colorImages,
       rail,
@@ -241,7 +260,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
       isNew,
       active,
       lowStockThreshold: threshold,
-      variants,
+      variants: linkedSet ? (products.find(p => p.id === initial?.id) ?? initial)?.variants ?? [] : variants,
       createdAt,
       });
     } catch (error) {
@@ -273,10 +292,33 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
             <L label="Descripción" className="md:col-span-2"><textarea className="field" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} /></L>
             <L label="Tela"><input className="field" value={fabric} onChange={(e) => setFabric(e.target.value)} /></L>
             <L label="Alerta de stock bajo (≤)"><input className="field" type="number" min={0} value={threshold} onChange={(e) => setThreshold(+e.target.value)} /></L>
-            <L label="Precio (₡)"><input className="field" type="number" min={0} step="any" value={price || ""} onChange={(e) => setPrice(+e.target.value)} /></L>
-            <L label="Precio anterior (₡, opcional)"><input className="field" type="number" min={0} step="any" value={compareAt || ""} onChange={(e) => setCompareAt(+e.target.value)} /></L>
+            {!linkedSet && <><L label="Precio (₡)"><input className="field" type="number" min={0} step="any" value={price || ""} onChange={(e) => setPrice(+e.target.value)} /></L>
+            <L label="Precio anterior (₡, opcional)"><input className="field" type="number" min={0} step="any" value={compareAt || ""} onChange={(e) => setCompareAt(+e.target.value)} /></L></>}
           </div>
 
+          {category === "sets" && <section className="space-y-4 rounded-xl border border-linea bg-papel p-4">
+            <h3 className="font-semibold text-bordo">Prendas del conjunto</h3>
+            <L label="Modalidad de venta"><select className="field" value={linked ? config.allowSeparate ? "both" : "full" : "legacy"} onChange={e => {setLinked(e.target.value !== "legacy");setConfig(c=>({...c,allowSeparate:e.target.value==="both"}));}}>
+              <option value="legacy">Set completo con una sola talla</option>
+              <option value="full">Set completo con tallas independientes</option>
+              <option value="both">Por piezas o set completo</option>
+            </select></L>
+            {linked && <>
+              {hasLegacyStock && <p className="err">Este conjunto tiene existencias o pre-órdenes propias. Registra sus piezas individuales y concilia el stock original antes de activar esta modalidad.</p>}
+              {(["upper","lower"] as const).map(side => {
+                const key = side === "upper" ? "upperIds" : "lowerIds";
+                return <div key={side}><p className="label">{side==="upper" ? "Prendas superiores" : "Prendas inferiores"}</p>
+                  {candidates(side).map(p => <label key={p.id} className="flex items-center gap-2 py-2 text-sm text-bordo"><input type="checkbox" checked={config[key].includes(p.id)} disabled={!p.active && !config[key].includes(p.id)} onChange={e=>setConfig(c=>({...c,[key]:e.target.checked?[...c[key],p.id]:c[key].filter(id=>id!==p.id)}))}/><span>{p.name} · {colones(p.price)}{!p.active && " (oculto)"}</span></label>)}
+                  {!candidates(side).length && <p className="text-sm text-beige">Crea primero la prenda en Productos, con sus fotos, tallas, precios y stock.</p>}
+                  {config[key].filter(id=>!candidates(side).some(p=>p.id===id)).map(id=><button type="button" className="text-error text-sm underline" key={id} onClick={()=>setConfig(c=>({...c,[key]:c[key].filter(x=>x!==id)}))}>Quitar referencia no disponible</button>)}
+                </div>;
+              })}
+              <L label="Precio especial del conjunto (₡, opcional)"><input type="number" min={1} className="field" value={config.specialPrice ?? ""} onChange={e=>setConfig(c=>({...c,specialPrice:e.target.value?Number(e.target.value):undefined}))}/></L>
+              <p className="text-xs text-beige">Vacío: suma de las prendas. El precio especial nunca supera esa suma. Las piezas conservan sus existencias y precios individuales.</p>
+              <button type="button" className="btn btn-outline" onClick={()=>setPreview(v=>!v)}>{preview?"Cerrar vista previa":"Vista previa"}</button>
+              {preview && <SetConfigurator product={draftSet} products={products} preview/>}
+            </>}
+          </section>}
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-bordo">
             <Check label="Visible en la tienda" v={active} set={setActive} />
             <Check label="Destacado en inicio" v={featured} set={setFeatured} />
@@ -347,6 +389,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
             </div>
           </div>
 
+          {!linkedSet && <>
           <div>
             <p className="label">Tallas disponibles</p>
             <div className="flex flex-wrap gap-2">
@@ -386,6 +429,7 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
               ))}
             </div>
           </div>
+          </>}
         </fieldset>
         {err && <p className="err max-h-[25dvh] shrink-0 overflow-auto break-words px-4 pt-2" role="alert">{err}</p>}
         {progress && <p className="shrink-0 px-4 pt-2 text-sm text-bordo" role="status">{progress}</p>}
@@ -405,3 +449,4 @@ function L({ label, children, className = "" }: { label: string; children: React
 function Check({ label, v, set }: { label: string; v: boolean; set: (b: boolean) => void }) {
   return <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={v} onChange={(e) => set(e.target.checked)} className="h-4 w-4 accent-[var(--bordo)]" />{label}</label>;
 }
+

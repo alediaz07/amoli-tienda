@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { colones } from "@/lib/format";
+import { useData } from "@/lib/state/data";
+import { catalogPrice } from "@/lib/sets";
 import { useCart } from "@/lib/state/cart";
 import type { Product } from "@/lib/types";
 import { availability } from "./ProductCard";
@@ -13,7 +15,9 @@ import { ProductImage } from "./ProductImage";
 export function HomeProductCard({ product: p, priority = false }: { product: Product; priority?: boolean }) {
   const { add } = useCart();
   const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
-  const status = availability(p);
+  const { products } = useData();
+  const status = availability(p, products);
+  const price = (p.setConfig ? "Desde " : "") + colones(catalogPrice(p, products));
   const colors = Array.from(new Map(p.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(p.id === "p4" && name === "Dusty pink" && !p.colorImages?.[name]?.length));
 
   const firstColor = colors[0]?.[0];
@@ -21,7 +25,7 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
 
   return (
     <article className="group">
-      <Link href={`/producto/${p.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(p.images[1]); }} onFocus={() => setRequestedPhoto(p.images[1])} className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]" aria-label={`${p.name}, ${colones(p.price)}`}>
+      <Link href={`/producto/${p.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(p.images[1]); }} onFocus={() => setRequestedPhoto(p.images[1])} className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]" aria-label={`${p.name}, ${price}`}>
         <div className="absolute inset-0 transition-transform duration-[900ms] ease-out group-hover:scale-[1.07]">
           <ProductImage src={p.images[0]} alt={p.name} priority={priority} sizes="(max-width:768px) 50vw, 25vw" />
         </div>
@@ -41,8 +45,9 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
       <div className="mt-3.5 px-0.5">
         <div className="flex items-baseline justify-between gap-3">
           <Link href={`/producto/${p.slug}`} className="text-[0.8rem] font-medium uppercase tracking-[0.14em] text-white hover:text-oro-claro">{p.name}</Link>
-          <p className="text-metal shrink-0 font-semibold">{colones(p.price)}</p>
+          <p className="text-metal shrink-0 font-semibold">{price}</p>
         </div>
+        {p.setConfig ? <Link href={`/producto/${p.slug}`} className="mt-3 inline-block text-sm text-white underline">Arma tu set →</Link> : <>
         <div className="mt-2 flex items-center gap-2">
           <div className="flex -space-x-1">
             {colors.slice(0, 5).map(([n, hex]) => (
@@ -67,6 +72,7 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
             );
           })}
         </div>
+        </>}
       </div>
     </article>
   );
@@ -84,3 +90,4 @@ export function BrandTile({ href = "/nosotras", label = "Conoce AMOLÍ" }: { hre
     </Link>
   );
 }
+

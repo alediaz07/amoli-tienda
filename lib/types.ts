@@ -21,6 +21,23 @@ export interface Variant {
   preorder?: boolean; // se puede pedir aunque stock = 0
 }
 
+export interface SetConfig {
+  upperIds: string[];
+  lowerIds: string[];
+  allowSeparate: boolean;
+  specialPrice?: number;
+}
+
+export interface PieceChoice {
+  productId: string;
+  variantId: string;
+}
+
+export interface SetSelection {
+  upper: PieceChoice;
+  lower: PieceChoice;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -45,6 +62,7 @@ export interface Product {
   active: boolean;
   lowStockThreshold: number;
   variants: Variant[];
+  setConfig?: SetConfig;
   createdAt: number;
 }
 
@@ -87,6 +105,8 @@ export interface OrderItem {
   price: number;
   qty: number;
   image?: string;
+  setSelection?: SetSelection;
+  reservedQty?: number; // unidades físicas descontadas; pre-orden puede ser menor a qty
 }
 
 export interface Order {
@@ -156,3 +176,4 @@ export interface AnalyticsEvent {
   productId?: string;
   ts: number;
 }
+

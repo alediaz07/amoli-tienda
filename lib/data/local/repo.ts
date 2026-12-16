@@ -11,6 +11,7 @@ import type {
 } from "../../types";
 import { StockError, type ManualSaleInput, type NewOrderInput, type Repo } from "../repository";
 import { applyChanges, planReservation } from "../stock";
+import { expandSetItems } from "../../sets";
 import * as idb from "./idb";
 
 interface MetaDoc<T = unknown> {
@@ -135,14 +136,15 @@ class LocalRepo implements Repo {
     await this.init();
     if (!input.items.length) throw new StockError("El carrito está vacío.");
     const products = await idb.getAll<Product>("products");
-    const changes = planReservation(products, input.items); // lanza si no hay stock
+    const items = expandSetItems(products, input.items);
+    const changes = planReservation(products, items); // lanza si no hay stock
     const updated = applyChanges(products, changes).filter((p) =>
       changes.some((c) => c.productId === p.id),
     );
     await idb.putMany("products", updated);
 
     const code = await this.nextCode();
-    const subtotal = input.items.reduce((s, i) => s + i.price * i.qty, 0);
+    const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
     const order: Order = {
       id: uid("o"),
       code,
@@ -150,7 +152,7 @@ class LocalRepo implements Repo {
       customer: input.customer,
       delivery: input.delivery,
       payment: input.payment,
-      items: input.items,
+      items: items.map((item, i) => ({...item, reservedQty: -changes[i].delta})),
       subtotal,
       shipping: input.shipping,
       total: subtotal + input.shipping,
@@ -216,7 +218,7 @@ class LocalRepo implements Repo {
       const changes = order.items.map((i) => ({
         productId: i.productId,
         variantId: i.variantId,
-        delta: i.qty,
+        delta: i.reservedQty ?? i.qty,
       }));
       const updated = applyChanges(products, changes).filter((p) =>
         changes.some((c) => c.productId === p.id),
@@ -339,3 +341,4 @@ export function getLocalRepo(): Repo {
   if (!instance) instance = new LocalRepo();
   return instance;
 }
+

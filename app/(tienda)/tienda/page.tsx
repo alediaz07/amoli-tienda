@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { availability, ProductCard, ProductGridSkeleton } from "@/components/ProductCard";
 import { useData } from "@/lib/state/data";
+import { catalogPrice, setHasStock } from "@/lib/sets";
 import { CATEGORIES, type Size } from "@/lib/types";
 
 const SIZES: Size[] = ["XS", "S", "M", "L", "XL"];
@@ -21,11 +22,11 @@ function Catalog() {
   const list = useMemo(() => {
     let l = products.filter((p) => p.active);
     if (cat !== "todo") l = l.filter((p) => p.category === cat);
-    if (size) l = l.filter((p) => p.variants.some((v) => v.size === size && (v.stock > 0 || v.preorder)));
-    if (onlyAvail) l = l.filter((p) => availability(p) !== "agotado");
+    if (size) l = l.filter((p) => p.setConfig ? setHasStock(p, products, size) : p.variants.some((v) => v.size === size && (v.stock > 0 || v.preorder)));
+    if (onlyAvail) l = l.filter((p) => availability(p, products) !== "agotado");
     const s = [...l];
-    if (sort === "precio-asc") s.sort((a, b) => a.price - b.price);
-    else if (sort === "precio-desc") s.sort((a, b) => b.price - a.price);
+    if (sort === "precio-asc") s.sort((a, b) => catalogPrice(a, products) - catalogPrice(b, products));
+    else if (sort === "precio-desc") s.sort((a, b) => catalogPrice(b, products) - catalogPrice(a, products));
     else if (sort === "nuevo") s.sort((a, b) => b.createdAt - a.createdAt);
     else s.sort((a, b) => Number(b.featured) - Number(a.featured));
     return s;
@@ -119,3 +120,4 @@ export default function TiendaPage() {
     </Suspense>
   );
 }
+

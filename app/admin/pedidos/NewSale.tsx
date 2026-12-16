@@ -25,7 +25,7 @@ const localInput = (ts: number) => {
 /** Registrar a mano una venta (feria, tienda, WhatsApp…): descuenta stock y cuenta en reportes. */
 export function NewSale({ onClose, onDone }: { onClose: () => void; onDone: (code: string) => void }) {
   const { products, repo } = useData();
-  const sellable = useMemo(() => products.filter((p) => p.variants.length > 0), [products]);
+  const sellable = useMemo(() => products.filter((p) => !p.setConfig && p.variants.length > 0), [products]);
   const [lines, setLines] = useState<Line[]>([]);
   const [channel, setChannel] = useState(CHANNELS[0]);
   const [payment, setPayment] = useState<PaymentMethod>("efectivo");
@@ -163,3 +163,4 @@ export function NewSale({ onClose, onDone }: { onClose: () => void; onDone: (cod
     </div>
   );
 }
+
