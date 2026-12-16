@@ -88,7 +88,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
             )}
             {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={() => setNativePhoto(null)} />}
             <div
-              className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-arena"
+              className="relative h-[min(64svh,620px)] overflow-hidden rounded-[2rem] bg-arena md:h-[min(68svh,680px)]"
               onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
               onTouchEnd={(e) => { if (touch.current != null) { const dx = e.changedTouches[0].clientX - touch.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touch.current = null; } }}
             >
@@ -98,7 +98,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
                   <p className="max-w-xs text-xs text-beige">Todavía no hay una foto disponible de este color.</p>
                 </div>
               ) : (
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, i, true)} key={photos[i]} />
+              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} className="!object-contain" fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, i, true)} key={photos[i]} />
               )}
               {photos.length > 1 && (
                 <>

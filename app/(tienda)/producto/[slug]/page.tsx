@@ -136,11 +136,11 @@ export default function ProductPage() {
                 <button type="button" onClick={() => setNativePhoto(gallery[imgIdx])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
               </div>
             )}
-            <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena">
+            <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex h-[min(64svh,620px)] snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena md:h-[min(68svh,680px)]">
               {gallery.map((src, i) => (
-                <div key={i} className="relative aspect-[4/5] w-full shrink-0 snap-center">
+                <div key={i} className="relative h-full w-full shrink-0 snap-center">
                   {i === imgIdx ? (
-                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" fullQuality galleryPreview priority nextSrc={nextGalleryPhoto(gallery, i)} />
+                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" className="!object-contain" fullQuality galleryPreview priority nextSrc={nextGalleryPhoto(gallery, i)} />
                   ) : (
                     <div className="absolute inset-0 bg-arena" aria-hidden="true" />
                   )}
