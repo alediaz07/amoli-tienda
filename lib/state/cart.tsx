@@ -58,7 +58,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {}
   }, [stored, hydrated]);
 
-  const choices = (l: StoredLine) => l.setSelection ? [l.setSelection.upper, l.setSelection.lower] : [{ productId: l.productId, variantId: l.variantId }];
+  const choices = (l: StoredLine) => l.setSelection
+    ? [l.setSelection.top, l.setSelection.short, l.setSelection.leggings].filter((choice): choice is SetSelection["top"] => !!choice)
+    : [{ productId: l.productId, variantId: l.variantId }];
   const usedIn = (list: StoredLine[], productId: string, variantId: string, except?: string) =>
     list.filter(l => l.variantId !== except && choices(l).some(c => c.productId === productId && c.variantId === variantId)).reduce((n, l) => n + l.qty, 0);
 
@@ -70,13 +72,29 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const p = products.find((x) => x.id === l.productId);
       if (!p?.active) continue;
       if (l.setSelection) {
-        const pair = resolveSet(p, products, l.setSelection);
-        if (!pair) continue;
-        const max = Math.min(...[pair.upper, pair.lower].map(({ product, variant }) =>
+        const set = resolveSet(p, products, l.setSelection);
+        if (!set) continue;
+        const pieces = [set.top, set.short, set.leggings];
+        const max = Math.min(...pieces.map(({ product, variant }) =>
           Math.max(0, (variant.preorder ? 99 : variant.stock) - usedIn(stored, product.id, variant.id, l.variantId))));
-        out.push({ productId: p.id, variantId: l.variantId, setSelection: l.setSelection, name: p.name + " · " + pair.upper.product.name + " + " + pair.lower.product.name,
-          size: pair.upper.variant.size, color: pair.upper.variant.color + " (" + pair.upper.variant.size + ") / " + pair.lower.variant.color + " (" + pair.lower.variant.size + ")",
-          price: pair.price, qty: l.qty, image: p.images[0], stock: max, preorder: false, slug: p.slug });
+        out.push({
+          productId: p.id,
+          variantId: l.variantId,
+          setSelection: l.setSelection,
+          name: p.name + " · " + pieces.map(({ product }) => product.name).join(" + "),
+          size: set.top.variant.size,
+          color: [
+            "Top: " + set.top.variant.color + " (" + set.top.variant.size + ")",
+            "Short: " + set.short.variant.color + " (" + set.short.variant.size + ")",
+            "Leggings: " + set.leggings.variant.color + " (" + set.leggings.variant.size + ")",
+          ].join(" · "),
+          price: set.price,
+          qty: l.qty,
+          image: p.images[0],
+          stock: max,
+          preorder: false,
+          slug: p.slug,
+        });
         continue;
       }
       const v = p.variants.find((x) => x.id === l.variantId);
@@ -104,11 +122,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [repo]);
 
   const addSet = useCallback((p: Product, selection: SetSelection) => {
-    const pair = resolveSet(p, products, selection);
-    if (!pair) return;
-    const id = "set:" + JSON.stringify([p.id, selection.upper, selection.lower]);
+    const set = resolveSet(p, products, selection);
+    if (!set) return;
+    const id = "set:" + JSON.stringify([p.id, selection.top, selection.short, selection.leggings]);
     setStored(prev => {
-      if (![pair.upper, pair.lower].every(({ product, variant }) => purchasable(variant, usedIn(prev, product.id, variant.id)))) return prev;
+      if (![set.top, set.short, set.leggings].every(({ product, variant }) => purchasable(variant, usedIn(prev, product.id, variant.id)))) return prev;
       const cur = prev.find(l => l.variantId === id);
       return cur ? prev.map(l => l === cur ? { ...l, qty: l.qty + 1 } : l) : [...prev, { productId: p.id, variantId: id, qty: 1, setSelection: selection }];
     });

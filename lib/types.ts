@@ -21,11 +21,17 @@ export interface Variant {
   preorder?: boolean; // se puede pedir aunque stock = 0
 }
 
+export type SetPiece = "top" | "short" | "leggings";
+
 export interface SetConfig {
-  upperIds: string[];
-  lowerIds: string[];
+  topIds: string[];
+  shortIds: string[];
+  leggingIds: string[];
   allowSeparate: boolean;
   specialPrice?: number;
+  /** Compatibilidad temporal con configuraciones guardadas antes del set de tres piezas. */
+  upperIds?: string[];
+  lowerIds?: string[];
 }
 
 export interface PieceChoice {
@@ -34,8 +40,9 @@ export interface PieceChoice {
 }
 
 export interface SetSelection {
-  upper: PieceChoice;
-  lower: PieceChoice;
+  top: PieceChoice;
+  short: PieceChoice;
+  leggings: PieceChoice;
 }
 
 export interface Product {

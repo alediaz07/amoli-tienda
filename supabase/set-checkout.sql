@@ -1,5 +1,5 @@
--- Linked sets: price and membership are derived from the live catalog.
--- A set is expanded to two ordinary inventory/order lines in the same transaction.
+-- Linked three-piece sets: price and membership are derived from the live catalog.
+-- A set is expanded to top, short and leggings inventory/order lines in the same transaction.
 CREATE OR REPLACE FUNCTION public.create_order(
   p_customer jsonb, p_delivery text, p_payment text, p_items jsonb, p_shipping integer
 ) RETURNS jsonb
@@ -9,17 +9,18 @@ DECLARE
   items_out jsonb := '[]'::jsonb; items_in jsonb := '[]'::jsonb; subtotal numeric := 0;
   code text; now_ms bigint := (extract(epoch from now()) * 1000)::bigint;
   oid text := 'o_' || replace(gen_random_uuid()::text, '-', ''); price numeric; ord jsonb;
-  parent jsonb; upper_p jsonb; lower_p jsonb; upper_choice jsonb; lower_choice jsonb;
-  pair_price numeric; upper_price numeric; lower_price numeric;
+  parent jsonb; top_p jsonb; short_p jsonb; leggings_p jsonb;
+  top_choice jsonb; short_choice jsonb; leggings_choice jsonb;
+  set_price numeric; top_price numeric; short_price numeric; leggings_price numeric;
 BEGIN
   IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'El carrito está vacío.';
   END IF;
-  -- Deterministic row-lock order, also covering the linked products and their pricing.
   PERFORM id FROM public.products WHERE id IN (
     SELECT value->>'productId' FROM jsonb_array_elements(p_items)
-    UNION SELECT value->'setSelection'->'upper'->>'productId' FROM jsonb_array_elements(p_items)
-    UNION SELECT value->'setSelection'->'lower'->>'productId' FROM jsonb_array_elements(p_items)
+    UNION SELECT value->'setSelection'->'top'->>'productId' FROM jsonb_array_elements(p_items)
+    UNION SELECT value->'setSelection'->'short'->>'productId' FROM jsonb_array_elements(p_items)
+    UNION SELECT value->'setSelection'->'leggings'->>'productId' FROM jsonb_array_elements(p_items)
   ) ORDER BY id FOR UPDATE;
   FOR it IN SELECT * FROM jsonb_array_elements(p_items) LOOP
     qty := (it->>'qty')::int;
@@ -29,30 +30,44 @@ BEGIN
       CONTINUE;
     END IF;
     SELECT data INTO parent FROM public.products WHERE id = it->>'productId';
-    upper_choice := it->'setSelection'->'upper';
-    lower_choice := it->'setSelection'->'lower';
-    SELECT data INTO upper_p FROM public.products WHERE id = upper_choice->>'productId';
-    SELECT data INTO lower_p FROM public.products WHERE id = lower_choice->>'productId';
+    top_choice := it->'setSelection'->'top';
+    short_choice := it->'setSelection'->'short';
+    leggings_choice := it->'setSelection'->'leggings';
+    SELECT data INTO top_p FROM public.products WHERE id = top_choice->>'productId';
+    SELECT data INTO short_p FROM public.products WHERE id = short_choice->>'productId';
+    SELECT data INTO leggings_p FROM public.products WHERE id = leggings_choice->>'productId';
     IF parent IS NULL OR NOT coalesce((parent->>'active')::boolean,false)
       OR jsonb_typeof(parent->'setConfig') IS DISTINCT FROM 'object'
-      OR upper_p IS NULL OR lower_p IS NULL OR upper_choice->>'productId' = lower_choice->>'productId'
-      OR NOT coalesce((upper_p->>'active')::boolean,false) OR NOT coalesce((lower_p->>'active')::boolean,false)
-      OR jsonb_typeof(upper_p->'setConfig') = 'object' OR jsonb_typeof(lower_p->'setConfig') = 'object'
-      OR upper_p->>'category' IS DISTINCT FROM 'tops' OR NOT coalesce(lower_p->>'category' IN ('leggings','shorts'),false)
-      OR NOT coalesce((parent->'setConfig'->'upperIds') ? (upper_choice->>'productId'),false)
-      OR NOT coalesce((parent->'setConfig'->'lowerIds') ? (lower_choice->>'productId'),false)
+      OR top_p IS NULL OR short_p IS NULL OR leggings_p IS NULL
+      OR top_choice->>'productId' IN (short_choice->>'productId',leggings_choice->>'productId')
+      OR short_choice->>'productId' = leggings_choice->>'productId'
+      OR NOT coalesce((top_p->>'active')::boolean,false)
+      OR NOT coalesce((short_p->>'active')::boolean,false)
+      OR NOT coalesce((leggings_p->>'active')::boolean,false)
+      OR jsonb_typeof(top_p->'setConfig') = 'object'
+      OR jsonb_typeof(short_p->'setConfig') = 'object'
+      OR jsonb_typeof(leggings_p->'setConfig') = 'object'
+      OR top_p->>'category' IS DISTINCT FROM 'tops'
+      OR short_p->>'category' IS DISTINCT FROM 'shorts'
+      OR leggings_p->>'category' IS DISTINCT FROM 'leggings'
+      OR NOT coalesce((coalesce(parent->'setConfig'->'topIds',parent->'setConfig'->'upperIds')) ? (top_choice->>'productId'),false)
+      OR NOT coalesce((coalesce(parent->'setConfig'->'shortIds',parent->'setConfig'->'lowerIds')) ? (short_choice->>'productId'),false)
+      OR NOT coalesce((coalesce(parent->'setConfig'->'leggingIds',parent->'setConfig'->'lowerIds')) ? (leggings_choice->>'productId'),false)
     THEN RAISE EXCEPTION 'El conjunto seleccionado ya no está disponible.'; END IF;
-    upper_price := (upper_p->>'price')::numeric;
-    lower_price := (lower_p->>'price')::numeric;
-    pair_price := upper_price + lower_price;
+    top_price := (top_p->>'price')::numeric;
+    short_price := (short_p->>'price')::numeric;
+    leggings_price := (leggings_p->>'price')::numeric;
+    set_price := top_price + short_price + leggings_price;
     IF coalesce((parent->'setConfig'->>'specialPrice')::numeric,0) > 0 THEN
-      pair_price := least(pair_price,(parent->'setConfig'->>'specialPrice')::numeric);
+      set_price := least(set_price,(parent->'setConfig'->>'specialPrice')::numeric);
     END IF;
-    upper_price := least(upper_price,pair_price);
-    lower_price := pair_price - upper_price;
+    top_price := least(top_price,set_price);
+    short_price := least(short_price,greatest(0,set_price-top_price));
+    leggings_price := set_price-top_price-short_price;
     items_in := items_in || jsonb_build_array(
-      jsonb_build_object('productId',upper_choice->>'productId','variantId',upper_choice->>'variantId','qty',qty,'_setPrice',upper_price),
-      jsonb_build_object('productId',lower_choice->>'productId','variantId',lower_choice->>'variantId','qty',qty,'_setPrice',lower_price)
+      jsonb_build_object('productId',top_choice->>'productId','variantId',top_choice->>'variantId','qty',qty,'_setPrice',top_price),
+      jsonb_build_object('productId',short_choice->>'productId','variantId',short_choice->>'variantId','qty',qty,'_setPrice',short_price),
+      jsonb_build_object('productId',leggings_choice->>'productId','variantId',leggings_choice->>'variantId','qty',qty,'_setPrice',leggings_price)
     );
   END LOOP;
 

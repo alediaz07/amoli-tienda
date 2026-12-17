@@ -51,7 +51,7 @@ export default function Products() {
           initial={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
           onSave={async (p) => { await repo.saveProduct(p); setEditing(null); }}
-          onDelete={editing !== "new" ? async () => { if (products.some(p => p.setConfig?.upperIds.includes(editing.id) || p.setConfig?.lowerIds.includes(editing.id))) { alert("Desvincula primero esta prenda de los conjuntos."); return; } if (confirm("¿Eliminar este producto definitivamente?")) { await repo.deleteProduct(editing.id); setEditing(null); } } : undefined}
+          onDelete={editing !== "new" ? async () => { if (products.some(p => p.setConfig && [...(p.setConfig.topIds ?? p.setConfig.upperIds ?? []), ...(p.setConfig.shortIds ?? p.setConfig.lowerIds ?? []), ...(p.setConfig.leggingIds ?? p.setConfig.lowerIds ?? [])].includes(editing.id))) { alert("Desvincula primero esta prenda de los conjuntos."); return; } if (confirm("¿Eliminar este producto definitivamente?")) { await repo.deleteProduct(editing.id); setEditing(null); } } : undefined}
         />
       )}
     </>
@@ -65,11 +65,21 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
   const [category, setCategory] = useState<Category>(initial?.category ?? "leggings");
   const { products } = useData();
   const [linked, setLinked] = useState(!!initial?.setConfig);
-  const [config, setConfig] = useState<SetConfig>(initial?.setConfig ?? {upperIds:[],lowerIds:[],allowSeparate:true});
+  const legacyLowerIds = initial?.setConfig?.lowerIds ?? [];
+  const [config, setConfig] = useState<SetConfig>(() => ({
+    topIds: initial?.setConfig?.topIds ?? initial?.setConfig?.upperIds ?? [],
+    shortIds: initial?.setConfig?.shortIds ?? legacyLowerIds.filter((id) => products.find((product) => product.id === id)?.category === "shorts"),
+    leggingIds: initial?.setConfig?.leggingIds ?? legacyLowerIds.filter((id) => products.find((product) => product.id === id)?.category === "leggings"),
+    allowSeparate: initial?.setConfig?.allowSeparate ?? true,
+    specialPrice: initial?.setConfig?.specialPrice,
+  }));
   const [preview, setPreview] = useState(false);
   const hasLegacyStock = !!(products.find(p => p.id === initial?.id) ?? initial)?.variants.some(v => v.stock > 0 || v.preorder);
   const linkedSet = category === "sets" && linked;
-  const candidates = (side: "upper" | "lower") => products.filter(p => p.id !== initial?.id && !p.setConfig && (side === "upper" ? p.category === "tops" : ["leggings","shorts"].includes(p.category)));
+  const candidates = (piece: "top" | "short" | "leggings") => products.filter((product) =>
+    product.id !== initial?.id && !product.setConfig &&
+    product.category === (piece === "top" ? "tops" : piece === "short" ? "shorts" : "leggings"),
+  );
 
   const [tagline, setTagline] = useState(initial?.tagline ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -184,9 +194,12 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
     if (!name.trim()) return setErr("El nombre es obligatorio.");
     if (linkedSet) {
       if (hasLegacyStock && !initial?.setConfig) return setErr("Primero concilia las existencias del set original en Inventario. No se duplicarán automáticamente.");
-      if (!config.upperIds.length || !config.lowerIds.length ||
-        !config.upperIds.every(id => candidates("upper").some(p => p.id === id && p.active)) ||
-        !config.lowerIds.every(id => candidates("lower").some(p => p.id === id && p.active))) return setErr("Selecciona al menos una prenda superior e inferior visible.");
+      if (!config.topIds.length || !config.shortIds.length || !config.leggingIds.length ||
+        !config.topIds.every((id) => candidates("top").some((product) => product.id === id && product.active)) ||
+        !config.shortIds.every((id) => candidates("short").some((product) => product.id === id && product.active)) ||
+        !config.leggingIds.every((id) => candidates("leggings").some((product) => product.id === id && product.active))) {
+        return setErr("Selecciona al menos un top, un short y un leggings visibles.");
+      }
       if (config.specialPrice !== undefined && (!Number.isFinite(config.specialPrice) || config.specialPrice <= 0)) return setErr("Indica un precio especial válido o déjalo vacío.");
     }
     if (!linkedSet && price <= 0) return setErr("Indica el precio.");
@@ -305,16 +318,26 @@ function Editor({ initial, onClose, onSave, onDelete }: { initial: Product | nul
             </select></L>
             {linked && <>
               {hasLegacyStock && <p className="err">Este conjunto tiene existencias o pre-órdenes propias. Registra sus piezas individuales y concilia el stock original antes de activar esta modalidad.</p>}
-              {(["upper","lower"] as const).map(side => {
-                const key = side === "upper" ? "upperIds" : "lowerIds";
-                return <div key={side}><p className="label">{side==="upper" ? "Prendas superiores" : "Prendas inferiores"}</p>
-                  {candidates(side).map(p => <label key={p.id} className="flex items-center gap-2 py-2 text-sm text-bordo"><input type="checkbox" checked={config[key].includes(p.id)} disabled={!p.active && !config[key].includes(p.id)} onChange={e=>setConfig(c=>({...c,[key]:e.target.checked?[...c[key],p.id]:c[key].filter(id=>id!==p.id)}))}/><span>{p.name} · {colones(p.price)}{!p.active && " (oculto)"}</span></label>)}
-                  {!candidates(side).length && <p className="text-sm text-beige">Crea primero la prenda en Productos, con sus fotos, tallas, precios y stock.</p>}
-                  {config[key].filter(id=>!candidates(side).some(p=>p.id===id)).map(id=><button type="button" className="text-error text-sm underline" key={id} onClick={()=>setConfig(c=>({...c,[key]:c[key].filter(x=>x!==id)}))}>Quitar referencia no disponible</button>)}
-                </div>;
-              })}
-              <L label="Precio especial del conjunto (₡, opcional)"><input type="number" min={1} className="field" value={config.specialPrice ?? ""} onChange={e=>setConfig(c=>({...c,specialPrice:e.target.value?Number(e.target.value):undefined}))}/></L>
-              <p className="text-xs text-beige">Vacío: suma de las prendas. El precio especial nunca supera esa suma. Las piezas conservan sus existencias y precios individuales.</p>
+              {([
+                ["top", "topIds", "Tipos de top"],
+                ["short", "shortIds", "Tipos de short"],
+                ["leggings", "leggingIds", "Tipos de leggings"],
+              ] as const).map(([piece, key, label]) => (
+                <div key={piece}>
+                  <p className="label">{label}</p>
+                  {candidates(piece).map((candidate) => <label key={candidate.id} className="flex items-center gap-2 py-2 text-sm text-bordo">
+                    <input type="checkbox" checked={config[key].includes(candidate.id)} disabled={!candidate.active && !config[key].includes(candidate.id)}
+                      onChange={(event) => setConfig((current) => ({ ...current, [key]: event.target.checked ? [...current[key], candidate.id] : current[key].filter((id) => id !== candidate.id) }))} />
+                    <span>{candidate.name} · {colones(candidate.price)}{!candidate.active && " (oculto)"}</span>
+                  </label>)}
+                  {!candidates(piece).length && <p className="text-sm text-beige">Crea primero esta prenda en Productos, con sus fotos, colores, tallas, precio y stock.</p>}
+                  {config[key].filter((id) => !candidates(piece).some((candidate) => candidate.id === id)).map((id) =>
+                    <button type="button" className="text-error text-sm underline" key={id} onClick={() => setConfig((current) => ({ ...current, [key]: current[key].filter((value) => value !== id) }))}>Quitar referencia no disponible</button>,
+                  )}
+                </div>
+              ))}
+              <L label="Precio especial del conjunto de tres piezas (₡, opcional)"><input type="number" min={1} className="field" value={config.specialPrice ?? ""} onChange={e=>setConfig(c=>({...c,specialPrice:e.target.value?Number(e.target.value):undefined}))}/></L>
+              <p className="text-xs text-beige">Vacío: suma del top, el short y el leggings. Cada pieza mantiene sus propios colores, tallas, existencias y precio individual.</p>
               <button type="button" className="btn btn-outline" onClick={()=>setPreview(v=>!v)}>{preview?"Cerrar vista previa":"Vista previa"}</button>
               {preview && <SetConfigurator product={draftSet} products={products} preview/>}
             </>}
