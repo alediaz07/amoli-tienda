@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { colones } from "@/lib/format";
 import { useData } from "@/lib/state/data";
 import { catalogPrice } from "@/lib/sets";
@@ -10,11 +9,12 @@ import type { Product } from "@/lib/types";
 import { availability } from "./ProductCard";
 import { Logo } from "./Logo";
 import { ProductImage } from "./ProductImage";
+import { useAutoPhotoPreview } from "./useAutoPhotoPreview";
 
 /** Tarjeta del inicio: foto con zoom al pasar el cursor, segunda foto, y compra rápida por talla. */
 export function HomeProductCard({ product: p, priority = false }: { product: Product; priority?: boolean }) {
   const { add } = useCart();
-  const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
+  const preview = useAutoPhotoPreview(p.images.length);
   const { products } = useData();
   const status = availability(p, products);
   const price = (p.setConfig ? "Desde " : "") + colones(catalogPrice(p, products));
@@ -25,15 +25,22 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
 
   return (
     <article className="group">
-      <Link href={`/producto/${p.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(p.images[1]); }} onFocus={() => setRequestedPhoto(p.images[1])} className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]" aria-label={`${p.name}, ${price}`}>
+      <Link
+        href={`/producto/${p.slug}`}
+        onPointerEnter={(event) => preview.start(event.pointerType)}
+        onPointerLeave={preview.stop}
+        onFocus={preview.focus}
+        onBlur={preview.stop}
+        className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]"
+        aria-label={`${p.name}, ${price}`}
+      >
         <div className="absolute inset-0 transition-transform duration-[900ms] ease-out group-hover:scale-[1.07]">
-          <ProductImage src={p.images[0]} alt={p.name} priority={priority} sizes="(max-width:768px) 50vw, 25vw" />
+          {p.images.map((src, index) => (index === 0 || preview.hovering || preview.activePhoto === index) && (
+            <div key={`${src}:${index}`} className={`absolute inset-0 transition-opacity duration-500 ${preview.activePhoto === index ? "opacity-100" : "opacity-0"}`}>
+              <ProductImage src={src} alt={index === 0 ? p.name : ""} priority={priority && index === 0} eager={preview.hovering} sizes="(max-width:768px) 50vw, 25vw" />
+            </div>
+          ))}
         </div>
-        {p.images[1] && requestedPhoto === p.images[1] && (
-          <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden">
-            <ProductImage src={p.images[1]} alt="" sizes="25vw" />
-          </div>
-        )}
         <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
           {p.isNew && <span className="bg-metal rounded-full px-3 py-1 text-[0.6rem] font-bold uppercase tracking-[0.16em] text-bordo">Nuevo</span>}
           {status === "ultimas" && <span className="rounded-full bg-black/60 px-3 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-oro-claro backdrop-blur">Últimas unidades</span>}
