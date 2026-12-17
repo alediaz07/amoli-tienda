@@ -5,7 +5,7 @@ export type Category = "sets" | "leggings" | "tops" | "enterizos" | "shorts" | "
 export const CATEGORIES: { id: Category; label: string; singular: string }[] = [
   { id: "sets", label: "Sets", singular: "Set" },
   { id: "leggings", label: "Leggings", singular: "Legging" },
-  { id: "tops", label: "Tops y Bras", singular: "Top" },
+  { id: "tops", label: "Tops y Camisas", singular: "Top" },
   { id: "enterizos", label: "Enterizos", singular: "Enterizo" },
   { id: "shorts", label: "Shorts", singular: "Short" },
   { id: "accesorios", label: "Accesorios", singular: "Accesorio" },
