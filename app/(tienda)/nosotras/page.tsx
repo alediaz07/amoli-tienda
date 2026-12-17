@@ -10,39 +10,54 @@ export default function AboutPage() {
     <>
       <section className="relative overflow-hidden bg-bordo text-white">
         <div className="pattern-stars absolute inset-0 opacity-[0.12]" />
-        <div className="relative mx-auto max-w-3xl px-6 py-24 text-center md:py-32">
+        <div className="relative mx-auto max-w-4xl px-6 py-24 text-center md:py-32">
           <Star size={48} className="twinkle mx-auto" />
-          <p className="eyebrow mt-6 !text-oro">Nuestra historia</p>
-          <h1 className="font-display mt-4 text-5xl leading-tight text-oro-claro md:text-7xl">Made to Empower.<br />Move with Elegance.</h1>
+          <p className="eyebrow mt-6 !text-oro">AMOLÍ</p>
+          <h1 className="font-display mt-4 text-5xl leading-tight text-oro-claro md:text-7xl">
+            Movimiento con elegancia.
+          </h1>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-2 md:px-8">
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-[0.9fr_1.1fr] md:px-8 md:py-28">
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
-          <Image src="/brand/set-borgona.jpg" alt="Modelo con set AMOLÍ en color berry" fill sizes="(max-width:768px) 100vw, 50vw" className="object-cover" />
+          <Image
+            src="/brand/set-borgona.jpg"
+            alt="Modelo con set AMOLÍ en color berry"
+            fill
+            sizes="(max-width:768px) 100vw, 45vw"
+            className="object-cover"
+          />
         </div>
+
         <div className="space-y-5 leading-relaxed text-beige">
-          <h2 className="font-display text-4xl text-bordo md:text-5xl">La mujer real, primero.</h2>
-          <p>AMOLÍ es una marca de activewear y lifestyle premium y accesible, creada para transformar la ropa deportiva en una expresión de elegancia, confianza y movimiento.</p>
-          <p>Elegante, cómoda y pensada para acompañarte del gym al brunch. Porque tu día no se detiene, y tu ropa tampoco debería.</p>
-          <p>Creemos en las telas de calidad, los acabados que se sienten especiales —como nuestro logo en oro rosa— y en un precio justo. Premium no significa inalcanzable.</p>
+          <h2 className="font-display text-4xl leading-tight text-bordo md:text-5xl">
+            Creemos que la ropa debe acompañarte en cada versión de ti.
+          </h2>
+
+          <p>
+            Nacimos en Costa Rica con una visión: crear una marca de activewear y lifestyle que combine comodidad, elegancia y versatilidad, pensada para mujeres reales y para cada momento de su día.
+          </p>
+
+          <p>
+            Diseñamos prendas que van más allá del entrenamiento, con telas de calidad, detalles especiales y estilos que te permiten sentirte cómoda, segura y auténtica donde quiera que estés.
+          </p>
+
+          <p>
+            Queremos que cada mujer encuentre en AMOLÍ prendas con las que se identifique, se sienta cómoda y, sobre todo, se sienta ella misma.
+          </p>
+
+          <p>
+            Porque creemos que sentirte bien contigo misma no debería ser una ocasión especial, sino parte de todos tus días.
+          </p>
         </div>
       </section>
 
-      <section className="bg-arena/60">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-20 md:grid-cols-3 md:px-8">
-          {[
-            ["Hecha para tu vida real", "Diseñada para cuerpos reales, con tallas que abrazan y telas que no se transparentan."],
-            ["Premium accesible", "Calidad y acabados de marca internacional, a un precio pensado para Costa Rica."],
-            ["De Costa Rica, para Costa Rica", "Entendemos el clima, el estilo de vida y el presupuesto de la mujer costarricense."],
-          ].map(([t, d]) => (
-            <div key={t} className="rounded-2xl bg-papel p-7 text-center">
-              <Star size={30} className="mx-auto" />
-              <h3 className="font-display mt-3 text-3xl text-bordo">{t}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-beige">{d}</p>
-            </div>
-          ))}
-        </div>
+      <section className="bg-arena/60 px-6 py-16 text-center md:py-24">
+        <Star size={34} className="mx-auto" />
+        <p className="font-display mx-auto mt-5 max-w-4xl text-3xl leading-tight text-bordo md:text-5xl">
+          AMOLÍ. DESIGNED TO MOVE. MADE TO EMPOWER.
+        </p>
       </section>
 
       <section className="px-6 py-20 text-center">
