@@ -17,11 +17,12 @@ export default function Home() {
   return (
     <div className="w-full min-w-0 max-w-full bg-[#1c0009] text-white">
       {/* ───────── PORTADA ───────── */}
-      <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100dvh-76px)] items-end overflow-hidden bg-bordo">
+      <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100dvh-76px)] items-end overflow-hidden bg-[#f4eff5]">
         <SiteImage
           src={img.hero}
           alt="Modelo AMOLÍ"
           priority
+          className="md:object-contain"
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
