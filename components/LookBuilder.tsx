@@ -30,6 +30,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const [nativePhoto, setNativePhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const touch = useRef<number | null>(null);
+  const selector = useRef<HTMLDivElement | null>(null);
 
   const bolero = list.find((p) => norm(p.name).includes("bolero"));
   const mainList = list;
@@ -70,13 +71,71 @@ export function LookBuilder({ products }: { products: Product[] }) {
         <p className="eyebrow text-center">La colección</p>
         <h2 className="font-display mt-2 text-center text-[clamp(2.2rem,5vw,4rem)] leading-none text-bordo">Elige tu look</h2>
 
-        <div className="mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-2" role="tablist" aria-label="Prendas">
-          {mainList.map((p) => (
-            <button key={p.id} role="tab" aria-selected={p.id === product.id} onClick={() => { setPid(p.id); setColor(null); setSize(null); setWithBolero(false); reset(); }}
-              className={`rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition ${p.id === product.id ? "border-bordo bg-bordo text-white" : "border-linea text-bordo hover:border-bordo"}`}>
-              {p.name}
-            </button>
-          ))}
+        <div className="relative mt-8">
+          <button
+            type="button"
+            aria-label="Ver productos anteriores"
+            onClick={() => selector.current?.scrollBy({ left: -Math.max(280, selector.current.clientWidth * 0.8), behavior: "smooth" })}
+            className="absolute -left-2 top-[42%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-bordo/10 bg-white/90 text-2xl text-bordo shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white md:grid"
+          >
+            ‹
+          </button>
+          <div
+            ref={selector}
+            className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-1 pb-3 md:gap-5 md:px-5"
+            role="tablist"
+            aria-label="Prendas"
+          >
+            {mainList.map((p) => {
+              const selected = p.id === product.id;
+              const cover = p.images.find((src) => !src.startsWith("ph:")) ?? p.images[0];
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setPid(p.id);
+                    setColor(null);
+                    setSize(null);
+                    setWithBolero(false);
+                    reset();
+                  }}
+                  className={`group relative w-[42vw] max-w-[190px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border bg-white text-left shadow-sm transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordo focus-visible:ring-offset-2 sm:w-[30vw] md:w-[22vw] md:max-w-[220px] ${selected ? "border-bordo ring-2 ring-bordo/20 shadow-lg" : "border-bordo/10 hover:-translate-y-1 hover:border-bordo/35 hover:shadow-md"}`}
+                >
+                  <span className="relative block aspect-[4/5] overflow-hidden bg-arena">
+                    <ProductImage
+                      src={cover}
+                      alt={p.name}
+                      sizes="(max-width: 639px) 42vw, (max-width: 767px) 30vw, 220px"
+                      className="!object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                      galleryPreview
+                    />
+                    {selected && (
+                      <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-bordo text-sm text-white shadow" aria-hidden>
+                        ✓
+                      </span>
+                    )}
+                  </span>
+                  <span className={`block min-h-[3.5rem] px-3 py-3 text-center text-[0.68rem] font-semibold uppercase leading-snug tracking-[0.12em] transition ${selected ? "bg-bordo text-white" : "text-bordo"}`}>
+                    {p.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            aria-label="Ver más productos"
+            onClick={() => selector.current?.scrollBy({ left: Math.max(280, selector.current.clientWidth * 0.8), behavior: "smooth" })}
+            className="absolute -right-2 top-[42%] z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-bordo/10 bg-white/90 text-2xl text-bordo shadow-lg backdrop-blur transition hover:scale-105 hover:bg-white md:grid"
+          >
+            ›
+          </button>
+          <p className="mt-1 text-center text-[0.62rem] uppercase tracking-[0.2em] text-beige md:hidden">
+            Desliza para ver más prendas
+          </p>
         </div>
 
         {product.setConfig ? <div className="mt-8"><SetConfigurator key={product.id} product={product} products={products}/></div> : <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
