@@ -26,10 +26,14 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <Link
       href={`/producto/${product.slug}`}
-      onPointerEnter={(event) => preview.start(event.pointerType)}
-      onPointerLeave={preview.stop}
+      onMouseEnter={preview.startMouse}
+      onMouseLeave={preview.stopMouse}
+      onTouchStart={preview.startTouch}
+      onClick={(event) => {
+        if (preview.consumeTouchClick()) event.preventDefault();
+      }}
       onFocus={preview.focus}
-      onBlur={preview.stop}
+      onBlur={preview.blur}
       className="group block min-w-0"
       aria-label={`${product.name}, ${price}`}
     >
