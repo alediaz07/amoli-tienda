@@ -10,7 +10,7 @@ import { useData } from "@/lib/state/data";
 const CATS = [
   { id: "sets", label: "Sets", img: "/brand/set-borgona.jpg", pos: "50% 20%" },
   { id: "leggings", label: "Leggings", img: "/brand/tela-logo.jpg", pos: "50% 50%" },
-  { id: "tops", label: "Tops y bras", img: "/brand/top-rosa.jpg", pos: "50% 30%" },
+  { id: "tops", label: "Tops y Camisas", img: "/brand/top-rosa.jpg", pos: "50% 30%" },
   { id: "enterizos", label: "Enterizos", img: "/brand/enterizo.jpg", pos: "50% 15%" },
 ];
 
