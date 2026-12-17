@@ -166,6 +166,18 @@ export const DEFAULT_SITE_IMAGES: SiteImages = {
   manifesto: "/brand/bolsa.jpg",
 };
 
+export const DEFAULT_SIZE_GUIDE: Settings["sizeGuide"] = {
+  intro: "AMOLÍ está diseñada para cuerpos reales. Usa esta tabla como referencia y, si estás entre dos tallas, elige la mayor para más comodidad.",
+  note: "Medidas de referencia del cuerpo. ¿Dudas? Escríbenos por WhatsApp y te asesoramos.",
+  rows: [
+    { size: "XS", bust: "76–80", waist: "60–64", hip: "84–88" },
+    { size: "S", bust: "80–86", waist: "64–70", hip: "88–94" },
+    { size: "M", bust: "86–92", waist: "70–76", hip: "94–100" },
+    { size: "L", bust: "92–98", waist: "76–82", hip: "100–106" },
+    { size: "XL", bust: "98–106", waist: "82–90", hip: "106–114" },
+  ],
+};
+
 export const DEFAULT_SETTINGS: Settings = {
   brandName: "AMOLÍ",
   whatsappNumber: "50600000000", // ← reemplazar por el número real en Admin → Ajustes
@@ -180,6 +192,7 @@ export const DEFAULT_SETTINGS: Settings = {
     text: "Cambio de talla gratis en 7 días",
   },
   siteImages: DEFAULT_SITE_IMAGES,
+  sizeGuide: DEFAULT_SIZE_GUIDE,
   returnPolicy:
     "Cambio de talla gratis dentro de 7 días naturales después de recibir tu pedido, con la prenda sin usar y con etiquetas. Si prefieres devolución, el costo del envío corre por tu cuenta.",
 };
