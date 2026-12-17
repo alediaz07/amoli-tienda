@@ -26,7 +26,7 @@ export function SiteFooter() {
             </a>
           </div>
         </div>
-        <FooterCol title="Tienda" links={[["Todo", "/tienda"], ["Sets", "/tienda?cat=sets"], ["Leggings", "/tienda?cat=leggings"], ["Tops y bras", "/tienda?cat=tops"], ["Enterizos", "/tienda?cat=enterizos"], ["Shorts", "/tienda?cat=shorts"]]} />
+        <FooterCol title="Tienda" links={[["Todo", "/tienda"], ["Sets", "/tienda?cat=sets"], ["Leggings", "/tienda?cat=leggings"], ["Tops y Camisas", "/tienda?cat=tops"], ["Enterizos", "/tienda?cat=enterizos"], ["Shorts", "/tienda?cat=shorts"]]} />
         <FooterCol title="Ayuda" links={[["Guía de tallas", "/guia-de-tallas"], ["Envíos y cambios", "/envios-y-cambios"], ["Cómo comprar", "/envios-y-cambios#como-comprar"]]} />
         <FooterCol title="AMOLÍ" links={[["Nosotras", "/nosotras"]]} extra={<p className="mt-3 text-sm text-white/65">{settings.email}</p>} />
       </div>
