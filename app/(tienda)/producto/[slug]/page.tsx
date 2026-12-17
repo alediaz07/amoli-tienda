@@ -131,17 +131,19 @@ export default function ProductPage() {
         {/* GALERÍA */}
         <div className="mx-auto w-[calc(min(64svh,620px)*2/3)] max-w-full min-w-0 self-start md:mx-0 md:w-[calc(min(68svh,680px)*2/3)]">
           <div className="relative min-w-0 flex-1">
-            {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && (
-              <div className="mb-3 hidden justify-end md:flex">
-                <button type="button" onClick={() => setNativePhoto(gallery[imgIdx])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
-              </div>
-            )}
             {/* Preserve the original pixels while fitting the complete garment inside the viewport. */}
             <div key={`${product.id}:${activeColor}`} ref={galleryRef} onScroll={onScroll} className="no-scrollbar flex h-[min(64svh,620px)] snap-x snap-mandatory overflow-x-auto rounded-2xl bg-arena md:h-[min(68svh,680px)]">
               {gallery.map((src, i) => (
                 <div key={i} className="relative h-full w-full shrink-0 snap-center">
                   {i === imgIdx ? (
-                    <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" className="!object-contain" fullQuality galleryPreview priority nextSrc={nextGalleryPhoto(gallery, i)} />
+                    <button
+                      type="button"
+                      onClick={() => !src.startsWith("ph:") && setNativePhoto(src)}
+                      aria-label={`Ampliar ${product.name}, foto ${i + 1}`}
+                      className="absolute inset-0 cursor-zoom-in touch-pan-x"
+                    >
+                      <ProductImage src={src} alt={`${product.name} — foto ${i + 1}`} sizes="(min-width: 1280px) 620px, (min-width: 768px) 54vw, 100vw" className="!object-contain" fullQuality galleryPreview priority nextSrc={nextGalleryPhoto(gallery, i)} />
+                    </button>
                   ) : (
                     <div className="absolute inset-0 bg-arena" aria-hidden="true" />
                   )}
@@ -156,7 +158,6 @@ export default function ProductPage() {
                 ))}
               </div>
             )}
-            {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && <button type="button" onClick={()=>setNativePhoto(gallery[imgIdx])} className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-2 text-xs font-semibold text-bordo shadow md:hidden">Zoom</button>}
             {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={()=>setNativePhoto(null)}/>}
             {product.isNew && <span className="absolute left-4 top-4 rounded-full bg-bordo px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
           </div>
