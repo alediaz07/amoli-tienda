@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
@@ -29,12 +29,33 @@ export function LookBuilder({ products }: { products: Product[] }) {
   const [idx, setIdx] = useState(0);
   const [nativePhoto, setNativePhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [hoverPid, setHoverPid] = useState<string | null>(null);
+  const [previewIdx, setPreviewIdx] = useState<Record<string, number>>({});
   const touch = useRef<number | null>(null);
   const selector = useRef<HTMLDivElement | null>(null);
 
   const bolero = list.find((p) => norm(p.name).includes("bolero"));
   const mainList = list;
   const product = list.find((p) => p.id === pid) ?? mainList[0];
+
+  useEffect(() => {
+    if (!hoverPid) return;
+    const hovered = mainList.find((p) => p.id === hoverPid);
+    const gallery = hovered
+      ? Array.from(new Set([...hovered.images, ...Object.values(hovered.colorImages ?? {}).flat()])).filter((src) => !src.startsWith("ph:"))
+      : [];
+    if (gallery.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      setPreviewIdx((current) => ({
+        ...current,
+        [hoverPid]: ((current[hoverPid] ?? 0) + 1) % gallery.length,
+      }));
+    }, 1100);
+
+    return () => window.clearInterval(timer);
+  }, [hoverPid, mainList]);
+
   if (!product) return null;
 
   const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length));
@@ -88,40 +109,76 @@ export function LookBuilder({ products }: { products: Product[] }) {
           >
             {mainList.map((p) => {
               const selected = p.id === product.id;
-              const cover = p.images.find((src) => !src.startsWith("ph:")) ?? p.images[0];
+              const gallery = Array.from(new Set([...p.images, ...Object.values(p.colorImages ?? {}).flat()])).filter((src) => !src.startsWith("ph:"));
+              const cardIndex = Math.min(previewIdx[p.id] ?? 0, Math.max(0, gallery.length - 1));
+              const cover = gallery[cardIndex] ?? p.images[0];
+              const thumbs = gallery.slice(0, 4);
+
+              const chooseProduct = (photoIndex = 0) => {
+                setPid(p.id);
+                setColor(null);
+                setSize(null);
+                setWithBolero(false);
+                reset();
+                setPreviewIdx((current) => ({ ...current, [p.id]: photoIndex }));
+              };
+
               return (
-                <button
+                <div
                   key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    setPid(p.id);
-                    setColor(null);
-                    setSize(null);
-                    setWithBolero(false);
-                    reset();
+                  onMouseEnter={() => gallery.length > 1 && setHoverPid(p.id)}
+                  onMouseLeave={() => {
+                    setHoverPid((current) => current === p.id ? null : current);
+                    setPreviewIdx((current) => ({ ...current, [p.id]: 0 }));
                   }}
-                  className={`group relative w-[42vw] max-w-[190px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border bg-white text-left shadow-sm transition duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bordo focus-visible:ring-offset-2 sm:w-[30vw] md:w-[22vw] md:max-w-[220px] ${selected ? "border-bordo ring-2 ring-bordo/20 shadow-lg" : "border-bordo/10 hover:-translate-y-1 hover:border-bordo/35 hover:shadow-md"}`}
+                  className={`group relative w-[42vw] max-w-[190px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border bg-white shadow-sm transition duration-300 sm:w-[30vw] md:w-[22vw] md:max-w-[220px] ${selected ? "border-bordo ring-2 ring-bordo/20 shadow-lg" : "border-bordo/10 hover:-translate-y-1 hover:border-bordo/35 hover:shadow-md"}`}
                 >
-                  <span className="relative block aspect-[4/5] overflow-hidden bg-arena">
-                    <ProductImage
-                      src={cover}
-                      alt={p.name}
-                      sizes="(max-width: 639px) 42vw, (max-width: 767px) 30vw, 220px"
-                      className="!object-contain transition-transform duration-500 group-hover:scale-[1.03]"
-                      galleryPreview
-                    />
-                    {selected && (
-                      <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-bordo text-sm text-white shadow" aria-hidden>
-                        ✓
-                      </span>
-                    )}
-                  </span>
-                  <span className={`block min-h-[3.5rem] px-3 py-3 text-center text-[0.68rem] font-semibold uppercase leading-snug tracking-[0.12em] transition ${selected ? "bg-bordo text-white" : "text-bordo"}`}>
-                    {p.name}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => chooseProduct(cardIndex)}
+                    className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bordo"
+                  >
+                    <span className="relative block aspect-[4/5] overflow-hidden bg-arena">
+                      <ProductImage
+                        key={cover}
+                        src={cover}
+                        alt={p.name}
+                        sizes="(max-width: 639px) 42vw, (max-width: 767px) 30vw, 220px"
+                        className="!object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+                        galleryPreview
+                        nextSrc={gallery.length > 1 ? gallery[(cardIndex + 1) % gallery.length] : undefined}
+                      />
+                      {selected && (
+                        <span className="absolute right-3 top-3 grid h-7 w-7 place-items-center rounded-full bg-bordo text-sm text-white shadow" aria-hidden>
+                          ✓
+                        </span>
+                      )}
+                    </span>
+                    <span className={`block min-h-[4.8rem] px-3 py-3 text-center transition ${selected ? "bg-bordo text-white" : "text-bordo"}`}>
+                      <span className="block text-[0.68rem] font-semibold uppercase leading-snug tracking-[0.12em]">{p.name}</span>
+                      <span className={`mt-1 block text-sm font-semibold ${selected ? "text-white/90" : "text-bordo"}`}>{colones(p.price)}</span>
+                    </span>
+                  </button>
+
+                  {thumbs.length > 1 && (
+                    <div className={`flex min-h-14 items-center justify-center gap-1.5 border-t px-2 py-2 ${selected ? "border-white/15 bg-bordo" : "border-bordo/10 bg-white"}`} aria-label={`Fotos de ${p.name}`}>
+                      {thumbs.map((src, thumbIndex) => (
+                        <button
+                          key={src}
+                          type="button"
+                          aria-label={`Ver foto ${thumbIndex + 1} de ${p.name}`}
+                          aria-pressed={cardIndex === thumbIndex}
+                          onClick={() => chooseProduct(thumbIndex)}
+                          className={`relative h-9 w-8 shrink-0 overflow-hidden rounded-md border-2 bg-arena transition ${cardIndex === thumbIndex ? selected ? "border-white" : "border-bordo" : "border-transparent opacity-65 hover:opacity-100"}`}
+                        >
+                          <ProductImage src={src} alt="" sizes="32px" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </div>
