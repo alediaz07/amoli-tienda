@@ -6,9 +6,9 @@ import { SiteImage } from "@/components/SiteImage";
 import { hashPassword, newSalt } from "@/lib/auth";
 import { getSupabase, useSupabaseBackend } from "@/lib/data/supabase/client";
 import { compressImage } from "@/lib/image";
-import { DEFAULT_SITE_IMAGES } from "@/lib/seed";
+import { DEFAULT_SITE_IMAGES, DEFAULT_SIZE_GUIDE } from "@/lib/seed";
 import { useData } from "@/lib/state/data";
-import type { Settings, SiteImages } from "@/lib/types";
+import type { Settings, SiteImages, SizeGuideRow } from "@/lib/types";
 import { cleanPhone, whatsappUrl } from "@/lib/whatsapp";
 
 export default function SettingsPage() {
@@ -23,6 +23,11 @@ export default function SettingsPage() {
   useEffect(() => setS(settings), [settings]);
   const upd = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS((p) => ({ ...p, [k]: v })); setSaved(false); };
   const updShip = (k: keyof Settings["shipping"], v: number) => { setS((p) => ({ ...p, shipping: { ...p.shipping, [k]: v } })); setSaved(false); };
+  const guide = s.sizeGuide ?? DEFAULT_SIZE_GUIDE;
+  const updGuide = (patch: Partial<Settings["sizeGuide"]>) => upd("sizeGuide", { ...guide, ...patch });
+  const updGuideRow = (index: number, key: keyof SizeGuideRow, value: string) => {
+    updGuide({ rows: guide.rows.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: value } : row) });
+  };
 
   const img: SiteImages = { ...DEFAULT_SITE_IMAGES, ...s.siteImages };
   const updImg = (patch: Partial<SiteImages>) => upd("siteImages", { ...img, ...patch });
@@ -134,6 +139,80 @@ export default function SettingsPage() {
               </div>
               <p className="mt-3 text-xs text-beige">Las fotos de los productos se cambian en Productos → Editar.</p>
             </div>
+          </div>
+        </Card>
+
+        <Card title="Guía de tallas" className="lg:col-span-2">
+          <p className="mb-5 text-sm leading-relaxed text-beige">
+            Estos datos se muestran tanto en la página Guía de tallas como en la ventana de cada producto. Puedes escribir rangos como 76–80 o una medida única.
+          </p>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <F label="Texto introductorio">
+              <textarea
+                className="field"
+                rows={4}
+                value={guide.intro}
+                onChange={(e) => updGuide({ intro: e.target.value })}
+              />
+            </F>
+            <F label="Nota final">
+              <textarea
+                className="field"
+                rows={4}
+                value={guide.note}
+                onChange={(e) => updGuide({ note: e.target.value })}
+              />
+            </F>
+          </div>
+
+          <div className="mt-6 overflow-x-auto rounded-xl border border-linea">
+            <div className="min-w-[720px]">
+              <div className="grid grid-cols-[0.7fr_1fr_1fr_1fr_auto] gap-2 bg-bordo px-3 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white">
+                <span>Talla</span>
+                <span>Busto (cm)</span>
+                <span>Cintura (cm)</span>
+                <span>Cadera (cm)</span>
+                <span className="sr-only">Acciones</span>
+              </div>
+
+              <div className="divide-y divide-linea">
+                {guide.rows.map((row, index) => (
+                  <div key={index} className="grid grid-cols-[0.7fr_1fr_1fr_1fr_auto] items-center gap-2 bg-papel px-3 py-2">
+                    <input className="field min-w-0" value={row.size} aria-label={`Talla fila ${index + 1}`} onChange={(e) => updGuideRow(index, "size", e.target.value)} />
+                    <input className="field min-w-0" value={row.bust} aria-label={`Busto fila ${index + 1}`} onChange={(e) => updGuideRow(index, "bust", e.target.value)} />
+                    <input className="field min-w-0" value={row.waist} aria-label={`Cintura fila ${index + 1}`} onChange={(e) => updGuideRow(index, "waist", e.target.value)} />
+                    <input className="field min-w-0" value={row.hip} aria-label={`Cadera fila ${index + 1}`} onChange={(e) => updGuideRow(index, "hip", e.target.value)} />
+                    <button
+                      type="button"
+                      className="h-10 rounded-lg px-3 text-sm text-error transition hover:bg-error/5 disabled:opacity-40"
+                      disabled={guide.rows.length <= 1}
+                      aria-label={`Eliminar talla ${row.size || index + 1}`}
+                      onClick={() => updGuide({ rows: guide.rows.filter((_, rowIndex) => rowIndex !== index) })}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => updGuide({ rows: [...guide.rows, { size: "", bust: "", waist: "", hip: "" }] })}
+            >
+              Agregar talla
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm border border-linea text-beige"
+              onClick={() => upd("sizeGuide", DEFAULT_SIZE_GUIDE)}
+            >
+              Restaurar valores iniciales
+            </button>
           </div>
         </Card>
 
