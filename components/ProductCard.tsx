@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { colones } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { catalogPrice, setHasStock } from "@/lib/sets";
 import { useData } from "@/lib/state/data";
 import { ProductImage } from "./ProductImage";
+import { useAutoPhotoPreview } from "./useAutoPhotoPreview";
 
 export function availability(p: Product, products: Product[] = []): "agotado" | "ultimas" | "ok" {
   if (p.setConfig) return setHasStock(p, products) ? "ok" : "agotado";
@@ -22,19 +22,25 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   const status = availability(product, products);
   const price = (product.setConfig ? "Desde " : "") + colones(catalogPrice(product, products));
   const colors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()).filter(([name]) => !(product.id === "p4" && name === "Dusty pink" && !product.colorImages?.[name]?.length));
-  const second = product.images[1];
-  const [requestedPhoto, setRequestedPhoto] = useState<string | undefined>();
+  const preview = useAutoPhotoPreview(product.images.length);
   return (
-    <Link href={`/producto/${product.slug}`} onPointerEnter={(event) => { if (event.pointerType === "mouse") setRequestedPhoto(second); }} onFocus={() => setRequestedPhoto(second)} className="group block min-w-0" aria-label={`${product.name}, ${price}`}>
+    <Link
+      href={`/producto/${product.slug}`}
+      onPointerEnter={(event) => preview.start(event.pointerType)}
+      onPointerLeave={preview.stop}
+      onFocus={preview.focus}
+      onBlur={preview.stop}
+      className="group block min-w-0"
+      aria-label={`${product.name}, ${price}`}
+    >
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-arena">
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
-          <ProductImage src={product.images[0]} alt={product.name} priority={priority} />
+          {product.images.map((src, index) => (index === 0 || preview.hovering || preview.activePhoto === index) && (
+            <div key={`${src}:${index}`} className={`absolute inset-0 transition-opacity duration-500 ${preview.activePhoto === index ? "opacity-100" : "opacity-0"}`}>
+              <ProductImage src={src} alt={index === 0 ? product.name : ""} priority={priority && index === 0} eager={preview.hovering} />
+            </div>
+          ))}
         </div>
-        {second && requestedPhoto === second && (
-          <div className="absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100 max-md:hidden">
-            <ProductImage src={second} alt="" />
-          </div>
-        )}
         <div className="absolute inset-x-2 top-2 flex sm:inset-x-3 sm:top-3 flex-col items-start gap-1.5">
           {product.isNew && <span className="rounded-full bg-bordo px-2 py-1 text-[0.58rem] sm:px-3 sm:text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-white">Nuevo</span>}
           {status === "ultimas" && <span className="rounded-full bg-papel/95 px-2 py-1 text-[0.58rem] sm:px-3 sm:text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-oro-oscuro">Últimas unidades</span>}
