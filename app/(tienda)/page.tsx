@@ -26,7 +26,12 @@ export default function Home() {
         />
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
           <Star size={38} className="twinkle" />
-          <p className="hero-dark-copy mt-4 text-[0.68rem] font-semibold uppercase tracking-[0.25em] text-[#9b0d32] md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]">Activewear premium · Hecho en Costa Rica</p>
+          <p
+            className="hero-dark-copy mt-4 inline-block max-w-full rounded-full px-4 py-2 text-center text-[0.68rem] font-semibold uppercase tracking-[0.25em] shadow-[0_8px_24px_-14px_rgba(57,0,15,0.65)] sm:px-5 md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]"
+            style={{ background: "linear-gradient(120deg, #b97e69, #e9b9a3 45%, #c48b76)" }}
+          >
+            Activewear premium · Hecho en Costa Rica
+          </p>
           <h1 className="hero-heading mt-4 text-[clamp(1.8rem,7.5vw,7rem)] md:mt-5 font-light uppercase leading-[0.88] tracking-[-0.02em]">
             Move with
             <br />
