@@ -27,10 +27,14 @@ export function HomeProductCard({ product: p, priority = false }: { product: Pro
     <article className="group">
       <Link
         href={`/producto/${p.slug}`}
-        onPointerEnter={(event) => preview.start(event.pointerType)}
-        onPointerLeave={preview.stop}
+        onMouseEnter={preview.startMouse}
+        onMouseLeave={preview.stopMouse}
+        onTouchStart={preview.startTouch}
+        onClick={(event) => {
+          if (preview.consumeTouchClick()) event.preventDefault();
+        }}
         onFocus={preview.focus}
-        onBlur={preview.stop}
+        onBlur={preview.blur}
         className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#2a0510]"
         aria-label={`${p.name}, ${price}`}
       >
