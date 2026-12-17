@@ -78,7 +78,7 @@ export function SpinLook({ product }: { product: Product }) {
             {product.name}
           </h2>
           <p className="mt-4 max-w-sm text-[0.95rem] leading-relaxed text-bordo/70">
-            Explora tres vistas del enterizo en movimiento. Desliza la foto o elige un ángulo.
+            Explora tres vistas del enterizo en movimiento. Desliza la foto o deja que avance automáticamente.
           </p>
           <p className="mt-4 text-2xl font-semibold">
             {colones(product.price)}
@@ -90,11 +90,6 @@ export function SpinLook({ product }: { product: Product }) {
           <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-7">
             <button onClick={() => setPanel(true)} className="btn btn-primary">Comprar ahora →</button>
             <Link href={`/producto/${product.slug}`} className="btn btn-outline">Ver detalle</Link>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center gap-2 md:mt-8 text-[0.66rem] font-semibold uppercase tracking-[0.16em]">
-            {FRAMES.map(({ label }, index) => (
-              <button key={label} type="button" onClick={() => setI(index)} aria-pressed={i === index} className={`min-h-11 rounded-full border px-3 py-2 transition md:px-4 ${i === index ? "border-bordo bg-bordo text-white" : "border-bordo/25 bg-white/60 text-bordo hover:border-bordo"}`}>{label}</button>
-            ))}
           </div>
         </div>
 
