@@ -131,7 +131,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
                     setHoverPid((current) => current === p.id ? null : current);
                     setPreviewIdx((current) => ({ ...current, [p.id]: 0 }));
                   }}
-                  className={`group relative w-[42vw] max-w-[190px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border bg-white shadow-sm transition duration-300 sm:w-[30vw] md:w-[22vw] md:max-w-[220px] ${selected ? "border-bordo ring-2 ring-bordo/20 shadow-lg" : "border-bordo/10 hover:-translate-y-1 hover:border-bordo/35 hover:shadow-md"}`}
+                  className={`group relative w-[35vw] max-w-[158px] shrink-0 snap-start overflow-hidden rounded-[1.35rem] border bg-white shadow-sm transition duration-300 sm:w-[25vw] md:w-[18.33vw] md:max-w-[183px] ${selected ? "border-bordo ring-2 ring-bordo/20 shadow-lg" : "border-bordo/10 hover:-translate-y-1 hover:border-bordo/35 hover:shadow-md"}`}
                 >
                   <button
                     type="button"
@@ -140,7 +140,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
                     onClick={() => chooseProduct(cardIndex)}
                     className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-bordo"
                   >
-                    <span className="relative block aspect-[4/5] overflow-hidden bg-arena">
+                    <span className="relative block h-[52.5vw] max-h-[237.5px] overflow-hidden bg-arena sm:h-[37.5vw] md:h-[27.5vw] md:max-h-[275px]">
                       <ProductImage
                         key={cover}
                         src={cover}
@@ -196,7 +196,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
         </div>
 
         {product.setConfig ? <div className="mt-8"><SetConfigurator key={product.id} product={product} products={products}/></div> : <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
-          <div className="min-w-0 max-w-full">
+          <div className="mx-auto w-[calc(min(64svh,620px)*2/3)] max-w-full min-w-0 md:mx-0 md:w-[calc(min(68svh,680px)*2/3)]">
             {photos[i] && !photos[i].startsWith("ph:") && (
               <div className="mb-3 hidden justify-end md:flex">
                 <button type="button" onClick={() => setNativePhoto(photos[i])} className="btn btn-outline btn-sm min-h-10">Zoom</button>

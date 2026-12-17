@@ -129,7 +129,7 @@ export default function ProductPage() {
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-14">
         {/* GALERÍA */}
-        <div className="min-w-0 self-start">
+        <div className="mx-auto w-[calc(min(64svh,620px)*2/3)] max-w-full min-w-0 self-start md:mx-0 md:w-[calc(min(68svh,680px)*2/3)]">
           <div className="relative min-w-0 flex-1">
             {gallery[imgIdx] && !gallery[imgIdx].startsWith("ph:") && (
               <div className="mb-3 hidden justify-end md:flex">
