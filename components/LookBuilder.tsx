@@ -197,11 +197,6 @@ export function LookBuilder({ products }: { products: Product[] }) {
 
         {product.setConfig ? <div className="mt-8"><SetConfigurator key={product.id} product={product} products={products}/></div> : <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:mt-10 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-14">
           <div className="mx-auto w-[calc(min(64svh,620px)*2/3)] max-w-full min-w-0 md:mx-0 md:w-[calc(min(68svh,680px)*2/3)]">
-            {photos[i] && !photos[i].startsWith("ph:") && (
-              <div className="mb-3 hidden justify-end md:flex">
-                <button type="button" onClick={() => setNativePhoto(photos[i])} className="btn btn-outline btn-sm min-h-10">Zoom</button>
-              </div>
-            )}
             {nativePhoto && <NativePhotoViewer src={nativePhoto} alt={product.name} onClose={() => setNativePhoto(null)} />}
             <div
               className="relative h-[min(64svh,620px)] overflow-hidden rounded-[2rem] bg-arena md:h-[min(68svh,680px)]"
@@ -214,12 +209,19 @@ export function LookBuilder({ products }: { products: Product[] }) {
                   <p className="max-w-xs text-xs text-beige">Todavía no hay una foto disponible de este color.</p>
                 </div>
               ) : (
-              <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} className="!object-contain" fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, i, true)} key={photos[i]} />
+              <button
+                type="button"
+                onClick={() => setNativePhoto(photos[i])}
+                aria-label={`Ampliar ${product.name}, foto ${i + 1}`}
+                className="absolute inset-0 cursor-zoom-in touch-pan-x"
+              >
+                <ProductImage src={photos[i]} alt={`${product.name} en ${activeColor}${combo ? " con Mangas Lux" : ""}, foto ${i + 1}`} sizes={PHOTO_SIZES} className="!object-contain" fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, i, true)} key={photos[i]} />
+              </button>
               )}
               {photos.length > 1 && (
                 <>
-                  <button aria-label="Foto anterior" onClick={() => go(-1)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
-                  <button aria-label="Foto siguiente" onClick={() => go(1)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">›</button>
+                  <button aria-label="Foto anterior" onClick={(event) => { event.stopPropagation(); go(-1); }} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">‹</button>
+                  <button aria-label="Foto siguiente" onClick={(event) => { event.stopPropagation(); go(1); }} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-bordo shadow backdrop-blur hover:bg-white">›</button>
                   <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">
                     {photos.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-white" : "w-1.5 bg-white/60"}`} />)}
                   </div>
