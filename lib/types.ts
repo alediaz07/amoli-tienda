@@ -144,6 +144,19 @@ export interface ShippingSettings {
   retiroFee: number;
 }
 
+export interface SizeGuideRow {
+  size: string;
+  bust: string;
+  waist: string;
+  hip: string;
+}
+
+export interface SizeGuideSettings {
+  intro: string;
+  note: string;
+  rows: SizeGuideRow[];
+}
+
 /** Imágenes de la portada y secciones: se pueden cambiar desde el panel sin tocar el diseño. */
 export interface SiteImages {
   hero: string;
@@ -164,6 +177,7 @@ export interface Settings {
   bankAccount: string;
   promoBanner: { enabled: boolean; text: string };
   returnPolicy: string;
+  sizeGuide: SizeGuideSettings;
   adminPasswordHash?: string;
   adminSalt?: string;
   siteImages: SiteImages;
