@@ -27,19 +27,19 @@ export default function Home() {
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
           <Star size={38} className="twinkle" />
           <p
-            className="hero-dark-copy mt-4 inline-block max-w-full rounded-full px-4 py-2 text-center text-[0.68rem] font-semibold uppercase tracking-[0.25em] shadow-[0_8px_24px_-14px_rgba(57,0,15,0.65)] sm:px-5 md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]"
+            className="hero-dark-copy mt-4 inline-block max-w-full rounded-full px-3 py-1.5 text-center text-[0.55rem] font-semibold uppercase tracking-[0.18em] shadow-[0_8px_24px_-14px_rgba(57,0,15,0.65)] sm:px-5 sm:py-2 sm:text-[0.68rem] sm:tracking-[0.25em] md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]"
             style={{ background: "linear-gradient(120deg, #b97e69, #e9b9a3 45%, #c48b76)" }}
           >
             Activewear premium · Hecho en Costa Rica
           </p>
-          <h1 className="hero-heading mt-4 text-[clamp(1.8rem,7.5vw,7rem)] md:mt-5 font-light uppercase leading-[0.88] tracking-[-0.02em]">
+          <h1 className="hero-heading mt-4 text-[clamp(2.45rem,10.5vw,3rem)] font-light uppercase leading-[0.88] tracking-[-0.02em] sm:text-[clamp(1.8rem,7.5vw,7rem)] md:mt-5">
             Move with
             <br />
             <span className="hero-dark-copy font-display font-semibold normal-case tracking-normal text-bordo">Elegance.</span>
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
-            <a href="#coleccion" className="btn btn-metal">Ver la colección</a>
-            <span className="hero-dark-copy text-[0.72rem] font-semibold uppercase tracking-[0.25em] text-bordo">Tallas XS–XL</span>
+            <a href="#coleccion" className="btn btn-metal !min-h-9 !px-4 !text-[0.62rem] !tracking-[0.1em] sm:!min-h-12 sm:!px-7 sm:!text-[0.78rem] sm:!tracking-[0.16em]">Ver la colección</a>
+            <span className="hero-dark-copy text-[0.86rem] font-semibold uppercase tracking-[0.2em] text-bordo sm:text-[0.72rem] sm:tracking-[0.25em]">Tallas XS–XL</span>
           </div>
         </div>
       </section>
