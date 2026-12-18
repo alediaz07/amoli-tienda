@@ -57,6 +57,7 @@ export default function CartPage() {
   const [f, setF] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,6 +82,10 @@ export default function CartPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setServerError(null);
+    if (!privacyAccepted) {
+      setServerError("Debes aceptar la Política de privacidad para enviar el pedido.");
+      return;
+    }
     const parsed = schema.safeParse(f);
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -228,7 +233,26 @@ export default function CartPage() {
               <div className="flex items-baseline justify-between text-lg"><dt className="font-semibold text-bordo">Total</dt><dd className="font-semibold text-bordo">{colones(totals.total)}</dd></div>
             </dl>
             {serverError && <p role="alert" className="mt-4 rounded-xl bg-error/10 p-3 text-sm text-error">{serverError}</p>}
-            <button type="submit" disabled={busy} className="btn btn-wa mt-6 w-full !min-h-14 !px-3">
+            <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-linea bg-crema/45 p-3 text-[0.75rem] leading-relaxed text-beige">
+              <input
+                type="checkbox"
+                checked={privacyAccepted}
+                onChange={(e) => {
+                  setPrivacyAccepted(e.target.checked);
+                  if (e.target.checked && serverError?.includes("Política de privacidad")) setServerError(null);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[#39000f]"
+                required
+              />
+              <span>
+                He leído y acepto la{" "}
+                <Link href="/privacidad" target="_blank" className="font-medium text-bordo underline underline-offset-2">
+                  Política de privacidad
+                </Link>
+                {" "}y autorizo el tratamiento de mis datos para gestionar este pedido.
+              </span>
+            </label>
+            <button type="submit" disabled={busy} className="btn btn-wa mt-5 w-full !min-h-14 !px-3">
               <IconWhatsApp width={22} height={22} /> {busy ? "Preparando…" : "Enviar pedido por WhatsApp"}
             </button>
             <p className="mt-3 text-center text-[0.75rem] leading-relaxed text-beige">Se abrirá WhatsApp con tu pedido. Reservamos tus prendas mientras confirmamos contigo.</p>
