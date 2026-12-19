@@ -4,7 +4,7 @@ import { ImageLoadFrame } from "./ImageLoadFrame";
 import Image from "next/image";
 
 const DEFAULT_HERO_PATH = "/catalog/portada.webp";
-const HERO_BASE = "/catalog/hero-3686/hero";
+const HERO_BASE = "/catalog/hero-69036/hero";
 const HERO_SRC_SET = [800, 1440, 2400, 3840]
   .map((width) => `${HERO_BASE}-${width}.webp ${width}w`)
   .join(", ");
