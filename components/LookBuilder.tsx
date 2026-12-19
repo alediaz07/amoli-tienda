@@ -51,7 +51,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
         ...current,
         [hoverPid]: ((current[hoverPid] ?? 0) + 1) % gallery.length,
       }));
-    }, 1100);
+    }, 1800);
 
     return () => window.clearInterval(timer);
   }, [hoverPid, mainList]);
