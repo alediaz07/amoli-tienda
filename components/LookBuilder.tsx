@@ -11,6 +11,7 @@ import { ProductImage } from "./ProductImage";
 import { NativePhotoViewer } from "./NativePhotoViewer";
 
 const PHOTO_SIZES = "(min-width: 1232px) 562px, (min-width: 768px) calc(51vw - 70px), 100vw";
+const HOVER_PREVIEW_MS = 1800;
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -51,7 +52,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
         ...current,
         [hoverPid]: ((current[hoverPid] ?? 0) + 1) % gallery.length,
       }));
-    }, 1800);
+    }, HOVER_PREVIEW_MS);
 
     return () => window.clearInterval(timer);
   }, [hoverPid, mainList]);
