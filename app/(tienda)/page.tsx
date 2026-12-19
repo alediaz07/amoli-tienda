@@ -17,18 +17,19 @@ export default function Home() {
   return (
     <div className="w-full min-w-0 max-w-full bg-[#1c0009] text-white">
       {/* ───────── PORTADA ───────── */}
-      <section className="relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100dvh-76px)] items-end overflow-hidden bg-bordo">
+      <section className="hero-section relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100dvh-76px)] items-end overflow-hidden bg-bordo">
         <SiteImage
           src={img.hero}
           alt="Modelo AMOLÍ"
           priority
-          className="hero-position-wide"
+          className="hero-photo hero-position-wide"
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
-        <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
-          <Star size={38} className="twinkle" />
+        <div className="hero-mobile-overlay pointer-events-none absolute inset-0 z-[1] md:hidden" />
+        <div className="hero-copy relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
+          <Star size={38} className="twinkle hidden md:block" />
           <p
-            className="hero-dark-copy mt-4 inline-block max-w-full rounded-full px-3 py-1.5 text-center text-[0.55rem] font-semibold uppercase tracking-[0.18em] shadow-[0_8px_24px_-14px_rgba(57,0,15,0.65)] sm:px-5 sm:py-2 sm:text-[0.68rem] sm:tracking-[0.25em] md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]"
+            className="hero-kicker hero-dark-copy mt-4 inline-block max-w-full rounded-full px-3 py-1.5 text-center text-[0.55rem] font-semibold uppercase tracking-[0.18em] shadow-[0_8px_24px_-14px_rgba(57,0,15,0.65)] sm:px-5 sm:py-2 sm:text-[0.68rem] sm:tracking-[0.25em] md:mt-6 md:text-[0.82rem] md:tracking-[0.5em]"
             style={{ background: "linear-gradient(120deg, #b97e69, #e9b9a3 45%, #c48b76)" }}
           >
             Activewear premium · Hecho en Costa Rica
@@ -38,9 +39,11 @@ export default function Home() {
             <br />
             <span className="hero-dark-copy font-display font-semibold normal-case tracking-normal text-bordo">Elegance.</span>
           </h1>
-          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
-            <a href="#coleccion" className="btn btn-metal !min-h-9 !px-4 !text-[0.62rem] !tracking-[0.1em] sm:!min-h-12 sm:!px-7 sm:!text-[0.78rem] sm:!tracking-[0.16em]">Ver la colección</a>
-            <span className="hero-dark-copy text-[0.86rem] font-semibold uppercase tracking-[0.2em] text-bordo sm:text-[0.72rem] sm:tracking-[0.25em]">Tallas XS–XL</span>
+          <div className="hero-actions mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
+            <a href="#coleccion" className="hero-cta btn btn-metal !min-h-9 !px-4 !text-[0.62rem] !tracking-[0.1em] sm:!min-h-12 sm:!px-7 sm:!text-[0.78rem] sm:!tracking-[0.16em]">
+              Ver la colección <span aria-hidden>→</span>
+            </a>
+            <span className="hero-sizes hero-dark-copy text-[0.86rem] font-semibold uppercase tracking-[0.2em] text-bordo sm:text-[0.72rem] sm:tracking-[0.25em]">Tallas XS–XL</span>
           </div>
         </div>
       </section>
@@ -151,6 +154,77 @@ export default function Home() {
 
       <style>{`
         @keyframes marquee{to{transform:translateX(-50%)}}
+        @media (max-width: 767px) {
+          .hero-section { min-height: calc(100svh - 64px) !important; }
+          .hero-photo {
+            object-fit: contain !important;
+            object-position: center top !important;
+          }
+          .hero-mobile-overlay {
+            background: linear-gradient(
+              to bottom,
+              transparent 39%,
+              rgba(57, 0, 15, .08) 48%,
+              rgba(57, 0, 15, .78) 65%,
+              #240008 82%,
+              #1c0009 100%
+            );
+          }
+          .hero-copy {
+            padding: 52svh 1.25rem 2.5rem;
+            text-align: center;
+          }
+          .hero-kicker {
+            margin-top: 0;
+            padding: 0;
+            border-radius: 0;
+            background: none !important;
+            box-shadow: none;
+            color: #f0cdbb !important;
+            font-size: .62rem;
+            letter-spacing: .23em;
+          }
+          .hero-heading {
+            margin-top: 1.1rem;
+            color: #f0cdbb;
+            font-family: var(--font-wintertime), Georgia, serif;
+            font-size: clamp(3.25rem, 15.5vw, 4.5rem);
+            font-style: italic;
+            font-weight: 600;
+            line-height: .84;
+            text-shadow: 0 8px 28px rgba(28, 0, 9, .45);
+          }
+          .hero-heading .hero-dark-copy {
+            color: #f0cdbb !important;
+          }
+          .hero-actions {
+            flex-direction: column;
+            flex-wrap: nowrap;
+            gap: 1.35rem;
+            margin-top: 1.75rem;
+          }
+          .hero-sizes {
+            order: 1;
+            color: #f0cdbb !important;
+            font-size: .76rem;
+            letter-spacing: .28em;
+          }
+          .hero-cta {
+            order: 2;
+            width: min(100%, 22rem);
+            min-height: 3.35rem !important;
+            padding-inline: 1.5rem !important;
+            background: linear-gradient(120deg, #5e0d25, #8d1739 52%, #5e0d25) !important;
+            color: #f8d9c8 !important;
+            font-size: .78rem !important;
+            letter-spacing: .13em !important;
+            box-shadow: 0 16px 34px -18px rgba(0, 0, 0, .72);
+          }
+          .hero-cta span {
+            font-size: 1.35rem;
+            font-weight: 300;
+          }
+        }
         @media (min-width: 768px) {
           .hero-position-wide { object-position: 65% 30% !important; }
         }
