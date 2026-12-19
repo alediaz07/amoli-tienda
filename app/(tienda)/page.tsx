@@ -22,6 +22,7 @@ export default function Home() {
           src={img.hero}
           alt="Modelo AMOLÍ"
           priority
+          className="hero-position-wide"
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
         <div className="relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
@@ -148,7 +149,12 @@ export default function Home() {
         <a href="#coleccion" className="btn btn-metal mt-10">Volver a la colección</a>
       </section>
 
-      <style>{`@keyframes marquee{to{transform:translateX(-50%)}}`}</style>
+      <style>{`
+        @keyframes marquee{to{transform:translateX(-50%)}}
+        @media (min-width: 768px) {
+          .hero-position-wide { object-position: 65% 30% !important; }
+        }
+      `}</style>
     </div>
   );
 }
