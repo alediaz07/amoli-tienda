@@ -22,8 +22,8 @@ export default function AboutPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-[0.9fr_1.1fr] md:px-8 md:py-28">
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
           <Image
-            src="/brand/set-borgona.jpg"
-            alt="Modelo con set AMOLÍ en color berry"
+            src="/brand/nosotras-3685-2400.webp"
+            alt="Mujeres AMOLÍ con prendas de la colección"
             fill
             sizes="(max-width:768px) 100vw, 45vw"
             className="object-cover"
