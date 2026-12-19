@@ -41,7 +41,7 @@ export default function Home() {
           </h1>
           <div className="hero-actions mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 md:mt-10">
             <a href="#coleccion" className="hero-cta btn btn-metal !min-h-9 !px-4 !text-[0.62rem] !tracking-[0.1em] sm:!min-h-12 sm:!px-7 sm:!text-[0.78rem] sm:!tracking-[0.16em]">
-              Ver la colección <span className="md:hidden" aria-hidden>→</span>
+              Ver la colección <span aria-hidden>→</span>
             </a>
             <span className="hero-sizes hero-dark-copy text-[0.86rem] font-semibold uppercase tracking-[0.2em] text-bordo sm:text-[0.72rem] sm:tracking-[0.25em]">Tallas XS–XL</span>
           </div>
