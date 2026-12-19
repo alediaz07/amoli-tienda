@@ -45,7 +45,7 @@ function PiecePicker({ title, options, choice, onChoice, onProduct, preview }: {
       <button type="button" key={option.id} aria-pressed={product.id === option.id} className={button + " " + (product.id === option.id ? selected : idle)}
         onClick={() => { setProductId(option.id); onProduct(option.id); setColor(""); setPhotoIndex(0); onChoice(null); }}>{option.name}</button>,
     )}</div>
-    <div className="relative h-[min(55svh,520px)] overflow-hidden rounded-xl bg-arena">
+    <div className="relative h-[min(42svh,380px)] overflow-hidden rounded-xl bg-arena sm:h-[min(55svh,520px)]">
       {photos[index] ? <ProductImage key={photos[index]} src={photos[index]} alt={product.name + " " + activeColor} className="!object-contain" fullQuality galleryPreview nextSrc={nextGalleryPhoto(photos, index, true)} /> : <p className="absolute inset-0 grid place-items-center text-beige">Foto pendiente</p>}
       {photos.length > 1 && <>
         <button type="button" aria-label="Foto anterior" className="absolute left-2 top-1/2 h-10 w-10 rounded-full bg-white/90 text-bordo" onClick={() => setPhotoIndex((index + photos.length - 1) % photos.length)}>‹</button>
