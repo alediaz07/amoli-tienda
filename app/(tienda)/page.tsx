@@ -25,7 +25,7 @@ export default function Home() {
           className="hero-photo hero-position-wide"
           style={{ objectPosition: `${img.heroFocusX}% ${img.heroFocusY}%` }}
         />
-        <div className="hero-mobile-overlay pointer-events-none absolute inset-0 z-[1] md:hidden" />
+        <div className="hero-mobile-overlay pointer-events-none absolute inset-0 z-[1]" />
         <div className="hero-copy relative z-10 mx-auto w-full min-w-0 max-w-[1500px] px-4 pb-10 pt-24 sm:px-6 md:px-12 md:pb-24 md:pt-32">
           <Star size={38} className="twinkle hidden md:block" />
           <p
@@ -227,6 +227,60 @@ export default function Home() {
         }
         @media (min-width: 768px) {
           .hero-position-wide { object-position: 65% 30% !important; }
+          .hero-mobile-overlay {
+            background:
+              linear-gradient(to right, rgba(28, 0, 9, .52) 0%, rgba(57, 0, 15, .2) 36%, transparent 68%),
+              linear-gradient(to top, rgba(28, 0, 9, .48) 0%, transparent 38%);
+          }
+          .hero-copy {
+            padding-bottom: clamp(3.5rem, 7vh, 7rem);
+          }
+          .hero-kicker {
+            margin-top: 0;
+            padding: 0;
+            border-radius: 0;
+            background: none !important;
+            box-shadow: none;
+            color: #f0cdbb !important;
+            font-size: clamp(.7rem, 1vw, .95rem);
+            letter-spacing: .32em;
+          }
+          .hero-heading {
+            margin-top: 1.25rem;
+            color: #f0cdbb;
+            font-family: var(--font-wintertime), Georgia, serif;
+            font-size: clamp(5rem, 8.4vw, 9rem);
+            font-style: italic;
+            font-weight: 600;
+            line-height: .78;
+            text-shadow: 0 10px 34px rgba(28, 0, 9, .48);
+          }
+          .hero-heading .hero-dark-copy {
+            color: #f0cdbb !important;
+          }
+          .hero-actions {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-top: 2.2rem;
+          }
+          .hero-sizes {
+            order: 1;
+            color: #f0cdbb !important;
+            font-size: clamp(.78rem, 1vw, 1rem);
+            letter-spacing: .3em;
+          }
+          .hero-cta {
+            order: 2;
+            min-width: 19rem;
+            min-height: 3.6rem !important;
+            padding-inline: 2rem !important;
+            background: linear-gradient(120deg, #4f071a, #7d1533 50%, #4f071a) !important;
+            color: #f8d9c8 !important;
+            font-size: .8rem !important;
+            letter-spacing: .14em !important;
+            box-shadow: 0 18px 36px -18px rgba(28, 0, 9, .8);
+          }
         }
       `}</style>
     </div>
