@@ -4,12 +4,10 @@ import { ImageLoadFrame } from "./ImageLoadFrame";
 import Image from "next/image";
 
 const DEFAULT_HERO_PATH = "/catalog/portada.webp";
-const HERO_BASE = "https://ucdpmpwnvwzujqlhldci.supabase.co/storage/v1/object/public/amoli-product-photos/3e7a1a2f-dccb-4a68-9030-5c3fe8bb514a/portada-b7d9e325";
-const HERO_ORIGINAL = HERO_BASE + "-original.jpg";
-const HERO_SRC_SET = [
-  ...[800, 1440, 2400, 3840].map((width) => `${HERO_BASE}-${width}.webp ${width}w`),
-  `${HERO_ORIGINAL} 5464w`,
-].join(", ");
+const HERO_BASE = "/catalog/hero-3686/hero";
+const HERO_SRC_SET = [800, 1440, 2400, 3840]
+  .map((width) => `${HERO_BASE}-${width}.webp ${width}w`)
+  .join(", ");
 
 /** Imagen de sitio (archivo en /public o foto subida desde el panel como data-URL). */
 export function SiteImage({
