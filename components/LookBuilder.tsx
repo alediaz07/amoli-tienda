@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { colones } from "@/lib/format";
 import { useCart } from "@/lib/state/cart";
+import { setPieces } from "@/lib/sets";
 import { ALL_SIZES, type Product, type Size } from "@/lib/types";
 import { SetConfigurator } from "./SetConfigurator";
 import { nextGalleryPhoto } from "@/lib/photo-prefetch";
@@ -14,6 +15,16 @@ const PHOTO_SIZES = "(min-width: 1232px) 562px, (min-width: 768px) calc(51vw - 7
 const HOVER_PREVIEW_MS = 1800;
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+function galleryFor(product: Product, products: Product[]) {
+  const own = [...product.images, ...Object.values(product.colorImages ?? {}).flat()];
+  const pieces = product.setConfig
+    ? (["top", "short", "leggings"] as const)
+        .flatMap((piece) => setPieces(product, products, piece))
+        .flatMap((item) => [...item.images, ...Object.values(item.colorImages ?? {}).flat()])
+    : [];
+  return Array.from(new Set([...own, ...pieces])).filter((src) => !src.startsWith("ph:"));
+}
 
 /**
  * «Elige tu look»: fotos reales de la sesión. Se elige prenda, color y talla;
@@ -42,9 +53,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
   useEffect(() => {
     if (!hoverPid) return;
     const hovered = mainList.find((p) => p.id === hoverPid);
-    const gallery = hovered
-      ? Array.from(new Set([...hovered.images, ...Object.values(hovered.colorImages ?? {}).flat()])).filter((src) => !src.startsWith("ph:"))
-      : [];
+    const gallery = hovered ? galleryFor(hovered, products) : [];
     if (gallery.length < 2) return;
 
     const timer = window.setInterval(() => {
@@ -55,7 +64,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
     }, HOVER_PREVIEW_MS);
 
     return () => window.clearInterval(timer);
-  }, [hoverPid, mainList]);
+  }, [hoverPid, mainList, products]);
 
   if (!product) return null;
 
@@ -110,7 +119,7 @@ export function LookBuilder({ products }: { products: Product[] }) {
           >
             {mainList.map((p) => {
               const selected = p.id === product.id;
-              const gallery = Array.from(new Set([...p.images, ...Object.values(p.colorImages ?? {}).flat()])).filter((src) => !src.startsWith("ph:"));
+              const gallery = galleryFor(p, products);
               const cardIndex = Math.min(previewIdx[p.id] ?? 0, Math.max(0, gallery.length - 1));
               const cover = gallery[cardIndex] ?? p.images[0];
               const thumbs = gallery.slice(0, 4);
