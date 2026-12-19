@@ -9,7 +9,7 @@ const PREVIEW_START_EVENT = "amoli:product-preview-start";
  * En pantallas táctiles, el primer toque inicia la vista previa y el segundo abre el producto.
  * Solo una tarjeta puede permanecer animada a la vez.
  */
-export function useAutoPhotoPreview(photoCount: number, intervalMs = 1250) {
+export function useAutoPhotoPreview(photoCount: number, intervalMs = 1800) {
   const [activePhoto, setActivePhoto] = useState(0);
   const [hovering, setHovering] = useState(false);
   const previewId = useId();
