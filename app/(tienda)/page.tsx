@@ -226,6 +226,7 @@ export default function Home() {
           }
         }
         @media (min-width: 768px) {
+          .hero-section { align-items: flex-start; }
           .hero-position-wide { object-position: 65% 35% !important; }
           .hero-mobile-overlay {
             background:
@@ -233,6 +234,7 @@ export default function Home() {
               linear-gradient(to top, rgba(28, 0, 9, .48) 0%, transparent 38%);
           }
           .hero-copy {
+            padding-top: clamp(3.5rem, 7vh, 6rem);
             padding-bottom: clamp(3.5rem, 7vh, 7rem);
           }
           .hero-kicker {
