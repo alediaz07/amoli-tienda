@@ -17,7 +17,7 @@ export default function Home() {
   return (
     <div className="w-full min-w-0 max-w-full bg-[#1c0009] text-white">
       {/* ───────── PORTADA ───────── */}
-      <section className="hero-section relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(130dvh-4rem)] lg:min-h-[calc(130dvh-76px)] items-end overflow-hidden bg-bordo">
+      <section className="hero-section relative flex min-h-[clamp(460px,82svh,720px)] md:min-h-[calc(156dvh-4rem)] lg:min-h-[calc(156dvh-76px)] items-end overflow-hidden bg-bordo">
         <SiteImage
           src={img.hero}
           alt="Modelo AMOLÍ"
