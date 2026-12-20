@@ -226,7 +226,7 @@ export default function Home() {
           }
         }
         @media (min-width: 768px) {
-          .hero-position-wide { object-position: 65% 30% !important; }
+          .hero-position-wide { object-position: 65% 35% !important; }
           .hero-mobile-overlay {
             background:
               linear-gradient(to right, rgba(28, 0, 9, .52) 0%, rgba(57, 0, 15, .2) 36%, transparent 68%),
